@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Buon 2027 Enrico e Maria! ✨</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&family=Dancing+Script:wght@700&family=Pacifico&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==============================================================
+       🎨 PERSONALIZZA QUI COLORI E GRANDEZZA DEL NEON
+       ============================================================== */
+    :root {
+      --neon-color: #00f0ff;
+      --neon-sub-color: #ffd166;
+      --neon-size: clamp(2.8rem, 8.4vw, 4.75rem);
+      --neon-sub-size: clamp(1.7rem, 3.6vw, 1.25rem);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 50% 30%, #142a5a 0%, #09142f 50%, #020510 100%);
+      font-family: 'Montserrat', sans-serif;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* Livello fuochi d'artificio con scie morbide dietro la scena 3D */
+    #fireworks-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #scene-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Blocco Neon in alto */
+    #neon-wrapper {
+      position: fixed;
+      /* ✏️ ALZA 18px (es. 80px, 110px oppure 12vh) per avvicinare il Neon alla sfera/cubo */
+      top: max(68px, env(safe-area-inset-top));
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 0 14px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-10px) scale(0.95);
+      transition: opacity 0.42s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #neon-wrapper.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #neon-main {
+      font-family: 'Pacifico', 'Segoe Script', 'Brush Script MT', cursive, sans-serif;
+      font-size: var(--neon-size);
+      line-height: 1.2;
+      text-align: center;
+      max-width: 92vw;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+      text-shadow:
+        0 0 6px #ffffff,
+        0 0 14px var(--neon-color),
+        0 0 28px var(--neon-color),
+        0 0 46px var(--neon-color);
+    }
+
+    #neon-wrapper.visible #neon-main {
+      animation:
+        neonTurnOn 0.65s ease-out 1 forwards,
+        neonPulse 2.8s ease-in-out 0.7s infinite;
+    }
+
+    #neon-sub {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 800;
+      font-size: var(--neon-sub-size);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff8df;
+      text-shadow:
+        0 0 6px #ffffff,
+        0 0 14px var(--neon-sub-color),
+        0 0 24px var(--neon-sub-color);
+      min-height: 1.2em;
+      transition: opacity 0.3s ease;
+    }
+
+    @keyframes neonTurnOn {
+      0%   { opacity: 0; }
+      18%  { opacity: 0.9; }
+      28%  { opacity: 0.25; }
+      52%  { opacity: 1; }
+      65%  { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+
+    @keyframes neonPulse {
+      0%, 100% {
+        text-shadow:
+          0 0 6px #ffffff,
+          0 0 14px var(--neon-color),
+          0 0 28px var(--neon-color),
+          0 0 46px var(--neon-color);
+      }
+      50% {
+        text-shadow:
+          0 0 4px #ffffff,
+          0 0 10px var(--neon-color),
+          0 0 20px var(--neon-color),
+          0 0 34px var(--neon-color);
+      }
+    }
+
+    /* Pulsante discreto finale */
+    #controls {
+      position: fixed;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      left: 0;
+      right: 0;
+      z-index: 15;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    #replay-btn {
+      pointer-events: auto;
+      padding: 10px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+      background: rgba(15, 29, 66, 0.72);
+      color: #eef6ff;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #replay-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    #replay-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="fireworks-canvas"></canvas>
+
+  <div id="neon-wrapper" class="visible">
+    <div id="neon-main">Tocca la sfera!</div>
+    <div id="neon-sub"></div>
+  </div>
+
+  <div id="scene-container"></div>
+
+  <div id="controls">
+    <button id="replay-btn">↻ Rivedi dall'inizio</button>
+  </div>
+
+  <!-- Libreria 3D Three.js (r128 stabile su Android, iOS e Desktop) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==============================================================
+      // ✏️ PERSONALIZZA QUI SCRITTE, FONT, OPPURE UN SVG PERSONALIZZATO
+      // ==============================================================
+      const CONFIG = {
+        // Prima faccia del cubo (rosso rubino smaltato)
+        msg1Line1: 'A Enrico',
+        msg1Line2: 'e Maria',
+        msg1Font1: '"Dancing Script", "Segoe Script", "Brush Script MT", cursive, serif',
+        msg1Font2: '"Dancing Script", "Segoe Script", "Brush Script MT", cursive, serif',
+        msg1Weight1: '700',
+        msg1Weight2: '700',
+        msg1Size1: 196,
+        msg1Size2: 196,
+
+        // Seconda faccia del cubo (blu notte reale + oro inciso)
+        msg2Line1: 'un sereno',
+        msg2Line2: '2027',
+        msg2Font1: '"Dancing Script", "Segoe Script", "Brush Script MT", cursive, serif',
+        msg2Font2: '"Cinzel", "Georgia", "Times New Roman", serif',
+        msg2Weight1: '700',
+        msg2Weight2: '900',
+        msg2Size1: 190,
+        msg2Size2: 228,
+
+        // Opzionale: incolla qui un codice <svg viewBox="0 0 1024 1024">...</svg> completo
+        // se vuoi usare una grafica SVG al posto del testo generato sopra!
+        face1Svg: '',
+        face2Svg: '',
+
+        // Testi Neon guida
+        promptSphereMain: 'Tocca la sfera!',
+        promptSphereSub3: '',
+        promptSphereSub2: 'Ancora',
+        promptSphereSub1: 'Ultimo tocco!',
+        promptCube1:      'Tocca il cubo!',
+        promptCube2:      'Tocca ancora il cubo!'
+      };
+      // ==============================================================
+
+      // Precarica subito i font Google per renderli nitidi anche dentro al Canvas 3D
+      function preloadFonts() {
+        if (document.fonts && document.fonts.load) {
+          document.fonts.load('700 180px "Dancing Script"').catch(function () {});
+          document.fonts.load('900 200px "Cinzel"').catch(function () {});
+          document.fonts.load('900 200px "Montserrat"').catch(function () {});
+        }
+      }
+      preloadFonts();
+
+      // ==============================================================
+      // 1. MOTORE AUDIO (sempre attivo, zero file MP3 esterni)
+      // ==============================================================
+      let audioCtx = null;
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            audioCtx = new AudioContextClass();
+          }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+      }
+
+      function createNoiseBuffer(duration) {
+        const sampleRate = audioCtx.sampleRate;
+        const length = Math.floor(sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, length, sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        return buffer;
+      }
+
+      function playGlassCrack(level) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        const burst = audioCtx.createBufferSource();
+        burst.buffer = createNoiseBuffer(level === 1 ? 0.08 : 0.14);
+        const hp = audioCtx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = level === 1 ? 2600 : 1800;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(level === 1 ? 0.25 : 0.34, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (level === 1 ? 0.075 : 0.13));
+        burst.connect(hp).connect(g).connect(audioCtx.destination);
+        burst.start(now);
+        burst.stop(now + 0.15);
+
+        const count = level === 1 ? 4 : 8;
+        for (let i = 0; i < count; i++) {
+          const t = now + i * (level === 1 ? 0.015 : 0.022);
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          const freq = (level === 1 ? 3400 : 2500) + Math.random() * 3200;
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t + 0.09);
+
+          const pg = audioCtx.createGain();
+          pg.gain.setValueAtTime(level === 1 ? 0.065 : 0.085, t);
+          pg.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+          osc.connect(pg).connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.12);
+        }
+      }
+
+      function playExplosionAndShatter() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        const boomOsc = audioCtx.createOscillator();
+        boomOsc.type = 'sine';
+        boomOsc.frequency.setValueAtTime(160, now);
+        boomOsc.frequency.exponentialRampToValueAtTime(32, now + 0.62);
+        const boomGain = audioCtx.createGain();
+        boomGain.gain.setValueAtTime(0.55, now);
+        boomGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+        boomOsc.connect(boomGain).connect(audioCtx.destination);
+        boomOsc.start(now);
+        boomOsc.stop(now + 0.72);
+
+        const roar = audioCtx.createBufferSource();
+        roar.buffer = createNoiseBuffer(1.3);
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1900, now);
+        lp.frequency.exponentialRampToValueAtTime(180, now + 1.2);
+        const roarGain = audioCtx.createGain();
+        roarGain.gain.setValueAtTime(0.36, now);
+        roarGain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+        roar.connect(lp).connect(roarGain).connect(audioCtx.destination);
+        roar.start(now);
+        roar.stop(now + 1.3);
+
+        for (let i = 0; i < 18; i++) {
+          const delay = 0.01 + Math.random() * 0.45;
+          const t = now + delay;
+          const ping = audioCtx.createOscillator();
+          ping.type = 'triangle';
+          const freq = 2400 + Math.random() * 5000;
+          ping.frequency.setValueAtTime(freq, t);
+          ping.frequency.exponentialRampToValueAtTime(freq * 0.76, t + 0.14);
+
+          const pGain = audioCtx.createGain();
+          pGain.gain.setValueAtTime(0.055 + Math.random() * 0.035, t);
+          pGain.gain.exponentialRampToValueAtTime(0.001, t + 0.14 + Math.random() * 0.16);
+
+          ping.connect(pGain).connect(audioCtx.destination);
+          ping.start(t);
+          ping.stop(t + 0.34);
+        }
+      }
+
+      function playCubeClick(pitchMod) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.06);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1150 * (pitchMod || 1);
+        bp.Q.value = 2.8;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        noise.connect(bp).connect(gain).connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + 0.065);
+
+        const tap = audioCtx.createOscillator();
+        tap.type = 'sine';
+        tap.frequency.setValueAtTime(360 * (pitchMod || 1), now);
+        tap.frequency.exponentialRampToValueAtTime(140, now + 0.05);
+        const tGain = audioCtx.createGain();
+        tGain.gain.setValueAtTime(0.09, now);
+        tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        tap.connect(tGain).connect(audioCtx.destination);
+        tap.start(now);
+        tap.stop(now + 0.06);
+      }
+
+      function playSoftChime() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach(function (freq, idx) {
+          const t = now + idx * 0.075;
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.1, t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 1.0);
+        });
+      }
+
+      function playCelebration() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98];
+        notes.forEach(function (freq, idx) {
+          const t = now + idx * 0.085;
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.115, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 1.45);
+
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 1.5);
+        });
+      }
+
+      function playFireworkPop(volume) {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const vol = volume || 0.065;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = createNoiseBuffer(0.36);
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(750 + Math.random() * 620, now);
+        bp.frequency.exponentialRampToValueAtTime(180, now + 0.32);
+        bp.Q.value = 0.9;
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+        noise.connect(bp).connect(gain).connect(audioCtx.destination);
+        noise.start(now);
+        noise.stop(now + 0.36);
+      }
+
+      // ==============================================================
+      // 2. FUOCHI D'ARTIFICIO 2D CON SCIE LUMINOSE (stile BUON 2027)
+      // ==============================================================
+      const fwCanvas = document.getElementById('fireworks-canvas');
+      const fwCtx = fwCanvas.getContext('2d');
+      let fwWidth = 0;
+      let fwHeight = 0;
+      const fwDpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const fwParticles = [];
+      const fwRockets = [];
+      const fwScheduled = [];
+      const MAX_FW_PARTICLES = 900;
+      let nextAmbientFw = 0.5;
+
+      const FW_PALETTES = [
+        ['#ffd166', '#fff3c4', '#ff9f1c'],
+        ['#00f0ff', '#a8f9ff', '#ffffff'],
+        ['#ff4d6d', '#ffb3c1', '#ffd166'],
+        ['#72efdd', '#ffd166', '#ffffff'],
+        ['#c77dff', '#00f0ff', '#ffe066'],
+        ['#aacc00', '#ffd166', '#fff9db']
+      ];
+
+      function resizeFireworks() {
+        fwWidth = window.innerWidth;
+        fwHeight = window.innerHeight;
+        fwCanvas.width = Math.floor(fwWidth * fwDpr);
+        fwCanvas.height = Math.floor(fwHeight * fwDpr);
+        fwCtx.setTransform(fwDpr, 0, 0, fwDpr, 0, 0);
+      }
+
+      function clearFireworks() {
+        fwParticles.length = 0;
+        fwRockets.length = 0;
+        fwScheduled.length = 0;
+        fwCtx.clearRect(0, 0, fwWidth, fwHeight);
+      }
+
+      function spawnFwBurst(x, y, count, speedScale, popVol) {
+        const palette = FW_PALETTES[Math.floor(Math.random() * FW_PALETTES.length)];
+        const sc = speedScale || 1;
+        for (let i = 0; i < count; i++) {
+          if (fwParticles.length >= MAX_FW_PARTICLES) {
+            fwParticles.shift();
+          }
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.24;
+          const speed = (1.6 + Math.random() * 4.5) * sc;
+          fwParticles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: 0.54 + Math.random() * 0.44,
+            size: (1.6 + Math.random() * 2.4) * Math.min(1.25, sc),
+            color: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+        flashLight.intensity = Math.max(flashLight.intensity, 1.45);
+        playFireworkPop(popVol || 0.06);
+      }
+
+      function launchFwRocket(targetX, targetY) {
+        const startX = targetX + (Math.random() - 0.5) * 70;
+        const startY = fwHeight + 12;
+        const distY = startY - targetY;
+        const speedY = Math.max(340, distY * (0.95 + Math.random() * 0.35));
+        fwRockets.push({
+          x: startX,
+          y: startY,
+          vx: (targetX - startX) / (distY / speedY),
+          vy: -speedY,
+          targetY: targetY,
+          color: '#ffe8a3'
+        });
+      }
+
+      function queueGrandFinaleSalvo() {
+        const pts = [
+          { delay: 0.0,  x: fwWidth * 0.20, y: fwHeight * 0.26, count: 66, scale: 1.15 },
+          { delay: 0.08, x: fwWidth * 0.80, y: fwHeight * 0.26, count: 66, scale: 1.15 },
+          { delay: 0.24, x: fwWidth * 0.50, y: fwHeight * 0.16, count: 78, scale: 1.32 },
+          { delay: 0.42, x: fwWidth * 0.16, y: fwHeight * 0.54, count: 60, scale: 1.08 },
+          { delay: 0.52, x: fwWidth * 0.84, y: fwHeight * 0.54, count: 60, scale: 1.08 },
+          { delay: 0.72, x: fwWidth * 0.34, y: fwHeight * 0.22, count: 64, scale: 1.18 },
+          { delay: 0.82, x: fwWidth * 0.66, y: fwHeight * 0.22, count: 64, scale: 1.18 }
+        ];
+        for (let i = 0; i < pts.length; i++) {
+          fwScheduled.push({
+            at: totalTime + pts[i].delay,
+            x: pts[i].x,
+            y: pts[i].y,
+            count: pts[i].count,
+            scale: pts[i].scale
+          });
+        }
+      }
+
+      function updateFireworks(dt) {
+        fwCtx.globalCompositeOperation = 'destination-out';
+        fwCtx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        fwCtx.fillRect(0, 0, fwWidth, fwHeight);
+
+        fwCtx.globalCompositeOperation = 'lighter';
+
+        for (let i = fwScheduled.length - 1; i >= 0; i--) {
+          if (totalTime >= fwScheduled[i].at) {
+            const s = fwScheduled[i];
+            spawnFwBurst(
+              s.x + (Math.random() - 0.5) * 28,
+              s.y + (Math.random() - 0.5) * 22,
+              s.count,
+              s.scale,
+              0.072
+            );
+            fwScheduled.splice(i, 1);
+          }
+        }
+
+        if (state === 'celebrate') {
+          nextAmbientFw -= dt;
+          if (nextAmbientFw <= 0) {
+            nextAmbientFw = 0.55 + Math.random() * 0.68;
+            const marginX = fwWidth * 0.10;
+            const tx = marginX + Math.random() * (fwWidth - marginX * 2);
+            const ty = fwHeight * (0.12 + Math.random() * 0.44);
+            launchFwRocket(tx, ty);
+
+            if (Math.random() < 0.48) {
+              const tx2 = marginX + Math.random() * (fwWidth - marginX * 2);
+              const ty2 = fwHeight * (0.14 + Math.random() * 0.42);
+              launchFwRocket(tx2, ty2);
+            }
+          }
+        }
+
+        for (let i = fwRockets.length - 1; i >= 0; i--) {
+          const r = fwRockets[i];
+          r.x += r.vx * dt;
+          r.y += r.vy * dt;
+
+          fwCtx.fillStyle = r.color;
+          fwCtx.beginPath();
+          fwCtx.arc(r.x, r.y, 2.5, 0, Math.PI * 2);
+          fwCtx.fill();
+
+          if (r.y <= r.targetY) {
+            spawnFwBurst(r.x, r.y, 54 + Math.floor(Math.random() * 24), 0.96 + Math.random() * 0.34, 0.055);
+            fwRockets.splice(i, 1);
+          }
+        }
+
+        const drag = Math.pow(0.18, dt);
+        for (let i = fwParticles.length - 1; i >= 0; i--) {
+          const p = fwParticles[i];
+          p.vx *= drag;
+          p.vy = p.vy * drag + 1.35 * dt;
+          p.x += p.vx * (dt * 60);
+          p.y += p.vy * (dt * 60);
+          p.alpha -= p.decay * dt;
+
+          if (p.alpha <= 0.01) {
+            fwParticles.splice(i, 1);
+            continue;
+          }
+
+          fwCtx.globalAlpha = Math.max(0, p.alpha);
+          fwCtx.fillStyle = p.color;
+          fwCtx.beginPath();
+          fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          fwCtx.fill();
+        }
+        fwCtx.globalAlpha = 1;
+        fwCtx.globalCompositeOperation = 'source-over';
+      }
+
+      // ==============================================================
+      // 3. GESTIONE SCRITTA NEON
+      // ==============================================================
+      const neonWrapper = document.getElementById('neon-wrapper');
+      const neonMain = document.getElementById('neon-main');
+      const neonSub = document.getElementById('neon-sub');
+      const replayBtn = document.getElementById('replay-btn');
+
+      function showNeon(mainText, subText) {
+        neonMain.textContent = mainText || '';
+        neonSub.textContent = subText || '';
+        neonSub.style.opacity = subText ? '1' : '0';
+        neonWrapper.classList.remove('visible');
+        void neonWrapper.offsetWidth;
+        neonWrapper.classList.add('visible');
+      }
+
+      function hideNeon() {
+        neonWrapper.classList.remove('visible');
+      }
+
+      // ==============================================================
+      // 4. SETUP SCENA THREE.JS
+      // ==============================================================
+      const container = document.getElementById('scene-container');
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.92));
+      const keyLight = new THREE.DirectionalLight(0xfff5e6, 0.95);
+      keyLight.position.set(5, 7, 8);
+      scene.add(keyLight);
+
+      const rimLight = new THREE.DirectionalLight(0x66c2ff, 0.58);
+      rimLight.position.set(-6, -3, 4);
+      scene.add(rimLight);
+
+      const CENTER_Y = -0.1;
+      const flashLight = new THREE.PointLight(0xffdd88, 0, 22);
+      flashLight.position.set(0, CENTER_Y, 2.8);
+      scene.add(flashLight);
+
+      function getCameraZ() {
+        return Math.max(10.6, 6.2 / camera.aspect);
+      }
+
+      function updateLayout() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+        camera.position.set(0, 0, getCameraZ());
+        camera.lookAt(0, 0, 0);
+        resizeFireworks();
+      }
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function makeSoftDotTexture(innerColor, outerColor) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 30);
+        g.addColorStop(0, innerColor || 'rgba(255,255,255,1)');
+        g.addColorStop(0.45, outerColor || 'rgba(210,235,255,0.6)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const softSnowTex = makeSoftDotTexture('rgba(255,255,255,1)', 'rgba(220,240,255,0.58)');
+      const glowTex = makeSoftDotTexture('rgba(255,245,200,0.95)', 'rgba(255,190,80,0.28)');
+
+      // ==============================================================
+      // 5. STELLE E NEVICATA
+      // ==============================================================
+      const starCount = 160;
+      const starPositions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starPositions[i * 3] = (Math.random() - 0.5) * 34;
+        starPositions[i * 3 + 1] = (Math.random() - 0.5) * 26;
+        starPositions[i * 3 + 2] = -6 - Math.random() * 14;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({
+        size: 0.22,
+        map: softSnowTex,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      scene.add(new THREE.Points(starGeo, starMat));
+
+      const snowCount = 440;
+      const snowPositions = new Float32Array(snowCount * 3);
+      const snowSpeeds = new Float32Array(snowCount);
+      const snowDrift = new Float32Array(snowCount);
+      for (let i = 0; i < snowCount; i++) {
+        snowPositions[i * 3] = (Math.random() - 0.5) * 24;
+        snowPositions[i * 3 + 1] = (Math.random() - 0.5) * 20;
+        snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 14 - 1;
+        snowSpeeds[i] = 0.65 + Math.random() * 1.15;
+        snowDrift[i] = Math.random() * Math.PI * 2;
+      }
+      const snowGeo = new THREE.BufferGeometry();
+      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+      const snowMat = new THREE.PointsMaterial({
+        size: 0.25,
+        map: softSnowTex,
+        transparent: true,
+        opacity: 0.88,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      scene.add(new THREE.Points(snowGeo, snowMat));
+
+      // ==============================================================
+      // 6. SFERA TRASPARENTE "2026" CON CREPE PROGRESSIVE (3 TOCCHI)
+      // ==============================================================
+      const SPHERE_RADIUS = 2.05;
+      const sphereGroup = new THREE.Group();
+      sphereGroup.position.set(0, CENTER_Y, 0);
+      scene.add(sphereGroup);
+
+      const text2026Group = new THREE.Group();
+      sphereGroup.add(text2026Group);
+
+      function make2026Texture(frontFillTop, frontFillBottom, outlineColor) {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+
+        ctx.font = '900 285px "Montserrat", "Arial Black", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const grad = ctx.createLinearGradient(0, 120, 0, 395);
+        grad.addColorStop(0, frontFillTop);
+        grad.addColorStop(0.5, '#ffd166');
+        grad.addColorStop(1, frontFillBottom);
+
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = outlineColor;
+        ctx.strokeText('2026', 512, 260);
+        ctx.fillStyle = grad;
+        ctx.fillText('2026', 512, 260);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const tex2026Front = make2026Texture('#fff9db', '#f4a261', '#5a3000');
+      const tex2026Side = make2026Texture('#d48c1a', '#7c3f00', '#3d1e00');
+      const planeGeo2026 = new THREE.PlaneGeometry(3.0, 1.5);
+
+      for (let i = 0; i < 20; i++) {
+        const isEdge = i === 19 || i === 0;
+        const mat = new THREE.MeshBasicMaterial({
+          map: isEdge ? tex2026Front : tex2026Side,
+          transparent: true,
+          alphaTest: 0.25,
+          side: THREE.DoubleSide
+        });
+        const mesh = new THREE.Mesh(planeGeo2026, mat);
+        mesh.position.z = -0.19 + (0.38 / 19) * i;
+        mesh.renderOrder = 1;
+        text2026Group.add(mesh);
+      }
+
+      const innerGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xffd166,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      innerGlow.scale.set(3.8, 3.0, 1);
+      innerGlow.position.z = -0.45;
+      sphereGroup.add(innerGlow);
+
+      const glassMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uColor: { value: new THREE.Color(0x8cd3ff) },
+          uRimColor: { value: new THREE.Color(0xeef9ff) }
+        },
+        vertexShader: [
+          'varying vec3 vNormal;',
+          'varying vec3 vViewPosition;',
+          'void main() {',
+          '  vNormal = normalize(normalMatrix * normal);',
+          '  vec4 mvPos = modelViewMatrix * vec4(position, 1.0);',
+          '  vViewPosition = -mvPos.xyz;',
+          '  gl_Position = projectionMatrix * mvPos;',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'uniform vec3 uColor;',
+          'uniform vec3 uRimColor;',
+          'varying vec3 vNormal;',
+          'varying vec3 vViewPosition;',
+          'void main() {',
+          '  vec3 viewDir = normalize(vViewPosition);',
+          '  float fresnel = pow(1.0 - abs(dot(vNormal, viewDir)), 2.15);',
+          '  float alpha = clamp(0.05 + fresnel * 0.85, 0.0, 0.92);',
+          '  vec3 col = mix(uColor, uRimColor, fresnel);',
+          '  gl_FragColor = vec4(col, alpha);',
+          '}'
+        ].join('\n'),
+        transparent: true,
+        depthWrite: false,
+        side: THREE.FrontSide
+      });
+
+      const glassSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(SPHERE_RADIUS, 44, 34),
+        glassMat
+      );
+      glassSphere.renderOrder = 2;
+      sphereGroup.add(glassSphere);
+
+      const glintCanvas = document.createElement('canvas');
+      glintCanvas.width = 128;
+      glintCanvas.height = 128;
+      const gCtx = glintCanvas.getContext('2d');
+      gCtx.save();
+      gCtx.translate(64, 64);
+      gCtx.rotate(-0.65);
+      const gg = gCtx.createRadialGradient(0, 0, 2, 0, 0, 38);
+      gg.addColorStop(0, 'rgba(255,255,255,0.88)');
+      gg.addColorStop(0.5, 'rgba(215,245,255,0.28)');
+      gg.addColorStop(1, 'rgba(255,255,255,0)');
+      gCtx.fillStyle = gg;
+      gCtx.scale(1.4, 0.55);
+      gCtx.beginPath();
+      gCtx.arc(0, 0, 38, 0, Math.PI * 2);
+      gCtx.fill();
+      gCtx.restore();
+
+      const glintSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: new THREE.CanvasTexture(glintCanvas),
+          transparent: true,
+          depthWrite: false
+        })
+      );
+      glintSprite.scale.set(1.38, 1.38, 1);
+      glintSprite.position.set(-0.9, 0.95, 1.65);
+      glintSprite.renderOrder = 3;
+      sphereGroup.add(glintSprite);
+
+      const crackCanvas = document.createElement('canvas');
+      crackCanvas.width = 1024;
+      crackCanvas.height = 512;
+      const crackCtx = crackCanvas.getContext('2d');
+      const crackTex = new THREE.CanvasTexture(crackCanvas);
+
+      const crackSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(SPHERE_RADIUS + 0.016, 44, 34),
+        new THREE.MeshBasicMaterial({
+          map: crackTex,
+          transparent: true,
+          depthWrite: false
+        })
+      );
+      crackSphere.renderOrder = 4;
+      sphereGroup.add(crackSphere);
+
+      const hitSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(SPHERE_RADIUS + 0.35, 16, 12),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      sphereGroup.add(hitSphere);
+
+      function clearCracks() {
+        crackCtx.clearRect(0, 0, crackCanvas.width, crackCanvas.height);
+        crackTex.needsUpdate = true;
+      }
+
+      function drawCrackBranch(x, y, angle, length, width, depth) {
+        if (depth <= 0 || length < 10) return;
+        let cx = x;
+        let cy = y;
+        const steps = 4 + Math.floor(Math.random() * 4);
+        const stepLen = length / steps;
+
+        const pts = [{ x: cx, y: cy }];
+        let curAng = angle;
+        for (let i = 0; i < steps; i++) {
+          curAng += (Math.random() - 0.5) * 0.55;
+          cx += Math.cos(curAng) * stepLen;
+          cy += Math.sin(curAng) * stepLen;
+          pts.push({ x: cx, y: cy });
+        }
+
+        crackCtx.beginPath();
+        crackCtx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) crackCtx.lineTo(pts[i].x, pts[i].y);
+        crackCtx.strokeStyle = 'rgba(180, 238, 255, 0.72)';
+        crackCtx.lineWidth = width + 3.5;
+        crackCtx.lineCap = 'round';
+        crackCtx.lineJoin = 'round';
+        crackCtx.stroke();
+
+        crackCtx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+        crackCtx.lineWidth = width;
+        crackCtx.stroke();
+
+        if (depth > 1) {
+          for (let i = 1; i < pts.length - 1; i++) {
+            if (Math.random() < 0.65) {
+              const side = Math.random() < 0.5 ? -1 : 1;
+              drawCrackBranch(
+                pts[i].x,
+                pts[i].y,
+                angle + side * (0.45 + Math.random() * 0.55),
+                length * (0.36 + Math.random() * 0.28),
+                Math.max(1.2, width * 0.62),
+                depth - 1
+              );
+            }
+          }
+        }
+      }
+
+      function addCracksAtUV(uv, stage) {
+        const cx = (uv ? uv.x : 0.25) * crackCanvas.width;
+        const cy = (1 - (uv ? uv.y : 0.5)) * crackCanvas.height;
+
+        const glow = crackCtx.createRadialGradient(cx, cy, 1, cx, cy, stage === 1 ? 26 : 44);
+        glow.addColorStop(0, 'rgba(255,255,255,0.95)');
+        glow.addColorStop(0.45, 'rgba(190,242,255,0.5)');
+        glow.addColorStop(1, 'rgba(190,242,255,0)');
+        crackCtx.fillStyle = glow;
+        crackCtx.beginPath();
+        crackCtx.arc(cx, cy, stage === 1 ? 26 : 44, 0, Math.PI * 2);
+        crackCtx.fill();
+
+        const rays = stage === 1 ? 6 : 10;
+        const baseLen = stage === 1 ? 62 : 135;
+        for (let i = 0; i < rays; i++) {
+          const ang = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.35;
+          drawCrackBranch(
+            cx,
+            cy,
+            ang,
+            baseLen * (0.72 + Math.random() * 0.58),
+            stage === 1 ? 2.5 : 3.2,
+            stage === 1 ? 2 : 3
+          );
+        }
+
+        if (stage >= 2) {
+          for (let rIdx = 0; rIdx < 2; rIdx++) {
+            const rad = 42 + rIdx * 42;
+            const segs = 12;
+            crackCtx.beginPath();
+            for (let s = 0; s <= segs; s++) {
+              const a = (Math.PI * 2 * s) / segs;
+              const rr = rad * (0.85 + Math.random() * 0.3);
+              const px = cx + Math.cos(a) * rr;
+              const py = cy + Math.sin(a) * rr;
+              if (s === 0) crackCtx.moveTo(px, py);
+              else crackCtx.lineTo(px, py);
+            }
+            crackCtx.strokeStyle = 'rgba(235, 250, 255, 0.85)';
+            crackCtx.lineWidth = 2.0;
+            crackCtx.stroke();
+          }
+        }
+
+        crackTex.needsUpdate = true;
+      }
+
+      // ==============================================================
+      // 7. CUBO DI RUBIK 4x4 CON SUPERFICIE UNIFORME A FACCE ALLINEATE
+      // ==============================================================
+      const cubeRoot = new THREE.Group();
+      cubeRoot.position.set(0, CENTER_Y, 0);
+      cubeRoot.visible = false;
+      scene.add(cubeRoot);
+
+      const pivotGroup = new THREE.Group();
+      cubeRoot.add(pivotGroup);
+
+      const CUBIE_SIZE = 0.82;
+      const STEP = 0.85;
+      const STICKER_OFFSET = CUBIE_SIZE / 2 + 0.004;
+      const FACE_PLATE_SIZE = 3 * STEP + CUBIE_SIZE + 0.008; // Copre tutte le fughe fra i 16 blocchetti
+      const PLATE_OFFSET = 1.5 * STEP + STICKER_OFFSET + 0.008;
+
+      const cubies = [];
+      let cubeBuilt = false;
+
+      // Riferimenti per aggiornare le texture quando i font finiscono di caricarsi o con SVG
+      let face1Master = null;
+      let face2Master = null;
+      const face1Tiles = [];
+      const face2Tiles = [];
+      let smoothPlate1 = null;
+      let smoothPlate2 = null;
+      let plate1Opacity = 0;
+      let plate2Opacity = 0;
+
+      const hitCube = new THREE.Mesh(
+        new THREE.BoxGeometry(3.7, 3.7, 3.7),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      cubeRoot.add(hitCube);
+
+      function drawStar(ctx, cx, cy, spikes, outerR, innerR, color) {
+        let rot = (Math.PI / 2) * 3;
+        const stepAngle = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += stepAngle;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += stepAngle;
+        }
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      function drawOrnamentalDivider(ctx, cy, width, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(512 - width / 2, cy);
+        ctx.lineTo(512 - 28, cy);
+        ctx.moveTo(512 + 28, cy);
+        ctx.lineTo(512 + width / 2, cy);
+        ctx.stroke();
+        drawStar(ctx, 512, cy, 4, 15, 5, color);
+        ctx.restore();
+      }
+
+      function drawFittedStyledText(ctx, text, cx, cy, maxWidth, startSize, weight, fontFamily, fillStyle, shadowColor) {
+        let size = startSize;
+        while (size > 42) {
+          ctx.font = weight + ' ' + size + 'px ' + fontFamily;
+          if (ctx.measureText(text).width <= maxWidth) break;
+          size -= 4;
+        }
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.fillStyle = shadowColor || 'rgba(0,0,0,0.48)';
+        ctx.fillText(text, cx + 4, cy + 6);
+        ctx.fillStyle = fillStyle;
+        ctx.fillText(text, cx, cy);
+      }
+
+      function renderFaceArtwork(canvas, theme) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 1024, 1024);
+
+        if (theme === 'msg1') {
+          const bg = ctx.createLinearGradient(0, 0, 1024, 1024);
+          bg.addColorStop(0, '#cf2133');
+          bg.addColorStop(0.5, '#a81323');
+          bg.addColorStop(1, '#750b17');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 1024, 1024);
+
+          const halo = ctx.createRadialGradient(512, 512, 30, 512, 512, 500);
+          halo.addColorStop(0, 'rgba(255, 224, 148, 0.25)');
+          halo.addColorStop(1, 'rgba(255, 224, 148, 0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(0, 0, 1024, 1024);
+
+          // Decorazioni eleganti sopra e sotto
+          drawStar(ctx, 512, 165, 4, 34, 11, '#ffd166');
+          drawStar(ctx, 370, 175, 4, 18, 6, '#ffe8a3');
+          drawStar(ctx, 654, 175, 4, 18, 6, '#ffe8a3');
+          drawOrnamentalDivider(ctx, 845, 520, 'rgba(255, 214, 112, 0.85)');
+
+          drawFittedStyledText(ctx, CONFIG.msg1Line1, 512, 392, 880, CONFIG.msg1Size1, CONFIG.msg1Weight1, CONFIG.msg1Font1, '#fffaf0', 'rgba(42,0,8,0.68)');
+          drawFittedStyledText(ctx, CONFIG.msg1Line2, 512, 628, 880, CONFIG.msg1Size2, CONFIG.msg1Weight2, CONFIG.msg1Font2, '#ffe9a8', 'rgba(42,0,8,0.68)');
+        } else {
+          const bg = ctx.createLinearGradient(0, 0, 1024, 1024);
+          bg.addColorStop(0, '#184299');
+          bg.addColorStop(0.5, '#0f2861');
+          bg.addColorStop(1, '#081636');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 1024, 1024);
+
+          const halo = ctx.createRadialGradient(512, 620, 40, 512, 540, 520);
+          halo.addColorStop(0, 'rgba(255, 209, 102, 0.32)');
+          halo.addColorStop(1, 'rgba(255, 209, 102, 0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(0, 0, 1024, 1024);
+
+          // Scintille festive sopra e sotto
+          drawStar(ctx, 512, 162, 4, 34, 11, '#ffd166');
+          drawStar(ctx, 355, 178, 4, 18, 6, '#a8f9ff');
+          drawStar(ctx, 669, 178, 4, 18, 6, '#a8f9ff');
+          drawOrnamentalDivider(ctx, 845, 520, 'rgba(255, 214, 112, 0.85)');
+
+          drawFittedStyledText(ctx, CONFIG.msg2Line1, 512, 388, 880, CONFIG.msg2Size1, CONFIG.msg2Weight1, CONFIG.msg2Font1, '#ffffff', 'rgba(3,10,28,0.72)');
+
+          const goldGrad = ctx.createLinearGradient(0, 540, 0, 745);
+          goldGrad.addColorStop(0, '#fffbe0');
+          goldGrad.addColorStop(0.46, '#ffd166');
+          goldGrad.addColorStop(1, '#ea8c23');
+          drawFittedStyledText(ctx, CONFIG.msg2Line2, 512, 636, 880, CONFIG.msg2Size2, CONFIG.msg2Weight2, CONFIG.msg2Font2, goldGrad, 'rgba(20,10,0,0.78)');
+        }
+      }
+
+      function paintTileCanvas(tileCanvas, masterCanvas, col, row, borderHex) {
+        const ctx = tileCanvas.getContext('2d');
+        ctx.clearRect(0, 0, 256, 256);
+
+        ctx.save();
+        drawRoundedRect(ctx, 5, 5, 246, 246, 22);
+        ctx.clip();
+        ctx.drawImage(masterCanvas, col * 256, row * 256, 256, 256, 0, 0, 256, 256);
+
+        const sheen = ctx.createLinearGradient(0, 5, 0, 120);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(5, 5, 246, 115);
+        ctx.restore();
+
+        drawRoundedRect(ctx, 6, 6, 244, 244, 22);
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = borderHex;
+        ctx.stroke();
+      }
+
+      function paintSmoothPlateCanvas(plateCanvas, masterCanvas) {
+        const ctx = plateCanvas.getContext('2d');
+        ctx.clearRect(0, 0, 1024, 1024);
+
+        ctx.save();
+        drawRoundedRect(ctx, 10, 10, 1004, 1004, 46);
+        ctx.clip();
+        ctx.drawImage(masterCanvas, 0, 0, 1024, 1024);
+
+        // Riflesso lucido delicato stile biglietto smaltato unico
+        const sheen = ctx.createLinearGradient(0, 0, 1024, 620);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.2)');
+        sheen.addColorStop(0.45, 'rgba(255,255,255,0.03)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, 1024, 1024);
+        ctx.restore();
+
+        // Doppia cornice dorata elegante sul bordo della placca uniforme
+        drawRoundedRect(ctx, 14, 14, 996, 996, 44);
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = 'rgba(255, 214, 112, 0.88)';
+        ctx.stroke();
+
+        drawRoundedRect(ctx, 36, 36, 952, 952, 30);
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(255, 238, 178, 0.55)';
+        ctx.stroke();
+      }
+
+      function applySvgIfConfigured(svgString, masterCanvas, tilesList, plateMesh, borderHex) {
+        if (!svgString || !svgString.trim()) return;
+        const img = new Image();
+        img.onload = function () {
+          const ctx = masterCanvas.getContext('2d');
+          ctx.clearRect(0, 0, 1024, 1024);
+          ctx.drawImage(img, 0, 0, 1024, 1024);
+          syncFaceTextures(masterCanvas, tilesList, plateMesh, borderHex);
+        };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString.trim());
+      }
+
+      function syncFaceTextures(masterCanvas, tilesList, plateMesh, borderHex) {
+        for (let i = 0; i < tilesList.length; i++) {
+          const t = tilesList[i];
+          paintTileCanvas(t.canvas, masterCanvas, t.col, t.row, borderHex);
+          t.texture.needsUpdate = true;
+        }
+        if (plateMesh) {
+          paintSmoothPlateCanvas(plateMesh.userData.canvas, masterCanvas);
+          plateMesh.userData.texture.needsUpdate = true;
+        }
+      }
+
+      function createSolidStickerMat(bgHex, borderHex) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 256, 256);
+
+        drawRoundedRect(ctx, 8, 8, 240, 240, 26);
+        ctx.fillStyle = bgHex;
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = borderHex;
+        ctx.stroke();
+
+        drawRoundedRect(ctx, 14, 14, 228, 108, 22);
+        const sheen = ctx.createLinearGradient(0, 14, 0, 122);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.34)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen;
+        ctx.fill();
+
+        const tex = new THREE.CanvasTexture(c);
+        return new THREE.MeshStandardMaterial({
+          map: tex,
+          transparent: true,
+          roughness: 0.25,
+          metalness: 0.08
+        });
+      }
+
+      function createSmoothPlateMesh(masterCanvas, emissiveHex) {
+        const plateCanvas = document.createElement('canvas');
+        plateCanvas.width = 1024;
+        plateCanvas.height = 1024;
+        paintSmoothPlateCanvas(plateCanvas, masterCanvas);
+        const plateTex = new THREE.CanvasTexture(plateCanvas);
+
+        const mat = new THREE.MeshStandardMaterial({
+          map: plateTex,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          roughness: 0.22,
+          metalness: 0.14,
+          emissive: new THREE.Color(emissiveHex),
+          emissiveIntensity: 0.42
+        });
+
+        const mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(FACE_PLATE_SIZE, FACE_PLATE_SIZE),
+          mat
+        );
+        mesh.visible = false;
+        mesh.renderOrder = 5;
+        mesh.userData = { canvas: plateCanvas, texture: plateTex };
+        return mesh;
+      }
+
+      function buildCubeIfNeeded() {
+        if (cubeBuilt) return;
+        cubeBuilt = true;
+
+        face1Master = document.createElement('canvas');
+        face1Master.width = 1024;
+        face1Master.height = 1024;
+        renderFaceArtwork(face1Master, 'msg1');
+
+        face2Master = document.createElement('canvas');
+        face2Master.width = 1024;
+        face2Master.height = 1024;
+        renderFaceArtwork(face2Master, 'msg2');
+
+        const stickerGeo = new THREE.PlaneGeometry(0.75, 0.75);
+        const bodyGeo = new THREE.BoxGeometry(CUBIE_SIZE, CUBIE_SIZE, CUBIE_SIZE);
+        const cubieBodyMat = new THREE.MeshStandardMaterial({
+          color: 0x0e121e,
+          roughness: 0.34,
+          metalness: 0.26
+        });
+
+        const otherFaces = {
+          back:   createSolidStickerMat('#f77f00', '#ffc062'),
+          left:   createSolidStickerMat('#169854', '#6ee7a8'),
+          top:    createSolidStickerMat('#f1f5f9', '#cbd5e1'),
+          bottom: createSolidStickerMat('#facc15', '#fef08a')
+        };
+
+        for (let ix = 0; ix < 4; ix++) {
+          for (let iy = 0; iy < 4; iy++) {
+            for (let iz = 0; iz < 4; iz++) {
+              const isOuter = ix === 0 || ix === 3 || iy === 0 || iy === 3 || iz === 0 || iz === 3;
+              if (!isOuter) continue;
+
+              const cubie = new THREE.Mesh(bodyGeo, cubieBodyMat);
+              cubie.position.set(
+                (ix - 1.5) * STEP,
+                (iy - 1.5) * STEP,
+                (iz - 1.5) * STEP
+              );
+              cubie.userData = {
+                initGx: ix, initGy: iy, initGz: iz,
+                gx: ix, gy: iy, gz: iz
+              };
+
+              if (iz === 3) {
+                const c = document.createElement('canvas');
+                c.width = 256;
+                c.height = 256;
+                paintTileCanvas(c, face1Master, ix, 3 - iy, 'rgba(255, 214, 112, 0.6)');
+                const tex = new THREE.CanvasTexture(c);
+                face1Tiles.push({ canvas: c, texture: tex, col: ix, row: 3 - iy });
+                const mat = new THREE.MeshStandardMaterial({
+                  map: tex,
+                  transparent: true,
+                  roughness: 0.22,
+                  metalness: 0.14,
+                  emissive: new THREE.Color(0x260408),
+                  emissiveIntensity: 0.45
+                });
+                const s = new THREE.Mesh(stickerGeo, mat);
+                s.position.z = STICKER_OFFSET;
+                cubie.add(s);
+              }
+              if (ix === 3) {
+                const c = document.createElement('canvas');
+                c.width = 256;
+                c.height = 256;
+                paintTileCanvas(c, face2Master, 3 - iz, 3 - iy, 'rgba(255, 214, 112, 0.65)');
+                const tex = new THREE.CanvasTexture(c);
+                face2Tiles.push({ canvas: c, texture: tex, col: 3 - iz, row: 3 - iy });
+                const mat = new THREE.MeshStandardMaterial({
+                  map: tex,
+                  transparent: true,
+                  roughness: 0.22,
+                  metalness: 0.14,
+                  emissive: new THREE.Color(0x05122e),
+                  emissiveIntensity: 0.45
+                });
+                const s = new THREE.Mesh(stickerGeo, mat);
+                s.position.x = STICKER_OFFSET;
+                s.rotation.y = Math.PI / 2;
+                cubie.add(s);
+              }
+              if (iz === 0) {
+                const s = new THREE.Mesh(stickerGeo, otherFaces.back);
+                s.position.z = -STICKER_OFFSET;
+                s.rotation.y = Math.PI;
+                cubie.add(s);
+              }
+              if (ix === 0) {
+                const s = new THREE.Mesh(stickerGeo, otherFaces.left);
+                s.position.x = -STICKER_OFFSET;
+                s.rotation.y = -Math.PI / 2;
+                cubie.add(s);
+              }
+              if (iy === 3) {
+                const s = new THREE.Mesh(stickerGeo, otherFaces.top);
+                s.position.y = STICKER_OFFSET;
+                s.rotation.x = -Math.PI / 2;
+                cubie.add(s);
+              }
+              if (iy === 0) {
+                const s = new THREE.Mesh(stickerGeo, otherFaces.bottom);
+                s.position.y = -STICKER_OFFSET;
+                s.rotation.x = Math.PI / 2;
+                cubie.add(s);
+              }
+
+              cubeRoot.add(cubie);
+              cubies.push(cubie);
+            }
+          }
+        }
+
+        // Le due placche uniformi che appaiono sopra le 16 tessere solo a faccia risolta!
+        smoothPlate1 = createSmoothPlateMesh(face1Master, 0x260408);
+        smoothPlate1.position.set(0, 0, PLATE_OFFSET);
+        cubeRoot.add(smoothPlate1);
+
+        smoothPlate2 = createSmoothPlateMesh(face2Master, 0x05122e);
+        smoothPlate2.position.set(PLATE_OFFSET, 0, 0);
+        smoothPlate2.rotation.y = Math.PI / 2;
+        cubeRoot.add(smoothPlate2);
+
+        // Se l'utente ha inserito SVG in CONFIG li applica subito
+        applySvgIfConfigured(CONFIG.face1Svg, face1Master, face1Tiles, smoothPlate1, 'rgba(255, 214, 112, 0.6)');
+        applySvgIfConfigured(CONFIG.face2Svg, face2Master, face2Tiles, smoothPlate2, 'rgba(255, 214, 112, 0.65)');
+
+        // Ri-disegna una volta che eventuali font Google hanno finito di caricarsi
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            if (!CONFIG.face1Svg.trim()) {
+              renderFaceArtwork(face1Master, 'msg1');
+              syncFaceTextures(face1Master, face1Tiles, smoothPlate1, 'rgba(255, 214, 112, 0.6)');
+            }
+            if (!CONFIG.face2Svg.trim()) {
+              renderFaceArtwork(face2Master, 'msg2');
+              syncFaceTextures(face2Master, face2Tiles, smoothPlate2, 'rgba(255, 214, 112, 0.65)');
+            }
+          }).catch(function () {});
+        }
+      }
+
+      function snapCubieTransform(cubie) {
+        const gx = Math.round(cubie.position.x / STEP + 1.5);
+        const gy = Math.round(cubie.position.y / STEP + 1.5);
+        const gz = Math.round(cubie.position.z / STEP + 1.5);
+        cubie.userData.gx = Math.max(0, Math.min(3, gx));
+        cubie.userData.gy = Math.max(0, Math.min(3, gy));
+        cubie.userData.gz = Math.max(0, Math.min(3, gz));
+        cubie.position.set(
+          (cubie.userData.gx - 1.5) * STEP,
+          (cubie.userData.gy - 1.5) * STEP,
+          (cubie.userData.gz - 1.5) * STEP
+        );
+        cubie.scale.set(1, 1, 1);
+        cubie.updateMatrix();
+
+        const rotMat = new THREE.Matrix4().extractRotation(cubie.matrix);
+        const e = rotMat.elements;
+        const rotIdx = [0, 1, 2, 4, 5, 6, 8, 9, 10];
+        for (let i = 0; i < rotIdx.length; i++) {
+          const v = e[rotIdx[i]];
+          e[rotIdx[i]] = Math.abs(v) < 0.5 ? 0 : (v > 0 ? 1 : -1);
+        }
+        cubie.quaternion.setFromRotationMatrix(rotMat);
+      }
+
+      function resetCubeToSolved() {
+        pivotGroup.rotation.set(0, 0, 0);
+        plate1Opacity = 0;
+        plate2Opacity = 0;
+        if (smoothPlate1) { smoothPlate1.material.opacity = 0; smoothPlate1.visible = false; }
+        if (smoothPlate2) { smoothPlate2.material.opacity = 0; smoothPlate2.visible = false; }
+
+        for (let i = 0; i < cubies.length; i++) {
+          const c = cubies[i];
+          cubeRoot.add(c);
+          c.userData.gx = c.userData.initGx;
+          c.userData.gy = c.userData.initGy;
+          c.userData.gz = c.userData.initGz;
+          c.position.set(
+            (c.userData.gx - 1.5) * STEP,
+            (c.userData.gy - 1.5) * STEP,
+            (c.userData.gz - 1.5) * STEP
+          );
+          c.quaternion.set(0, 0, 0, 1);
+          c.scale.set(1, 1, 1);
+        }
+      }
+
+      function generateMoves(count) {
+        const axes = ['x', 'y', 'z'];
+        const moves = [];
+        for (let i = 0; i < count; i++) {
+          moves.push({
+            axis: axes[i % 3],
+            layer: Math.floor(Math.random() * 4),
+            dir: Math.random() < 0.5 ? 1 : -1
+          });
+        }
+        return moves;
+      }
+
+      function applyInstantMove(move) {
+        cubeRoot.updateMatrixWorld(true);
+        pivotGroup.rotation.set(0, 0, 0);
+        const group = [];
+        for (let i = 0; i < cubies.length; i++) {
+          if (cubies[i].userData['g' + move.axis] === move.layer) group.push(cubies[i]);
+        }
+        for (let i = 0; i < group.length; i++) pivotGroup.attach(group[i]);
+        pivotGroup.rotation[move.axis] = move.dir * (Math.PI / 2);
+        cubeRoot.updateMatrixWorld(true);
+        for (let i = 0; i < group.length; i++) {
+          cubeRoot.attach(group[i]);
+          snapCubieTransform(group[i]);
+        }
+        pivotGroup.rotation.set(0, 0, 0);
+      }
+
+      let moveQueue = [];
+      let solveQueue1 = [];
+      let solveQueue2 = [];
+      let activeMove = null;
+      let movePauseTimer = 0;
+
+      function startNextMove(duration) {
+        if (moveQueue.length === 0) return false;
+        const move = moveQueue.shift();
+        cubeRoot.scale.set(1, 1, 1);
+        cubeRoot.updateMatrixWorld(true);
+        pivotGroup.rotation.set(0, 0, 0);
+
+        const group = [];
+        for (let i = 0; i < cubies.length; i++) {
+          if (cubies[i].userData['g' + move.axis] === move.layer) group.push(cubies[i]);
+        }
+        for (let i = 0; i < group.length; i++) pivotGroup.attach(group[i]);
+
+        activeMove = {
+          axis: move.axis,
+          dir: move.dir,
+          group: group,
+          elapsed: 0,
+          duration: duration || 0.25
+        };
+        playCubeClick(0.9 + Math.random() * 0.26);
+        return true;
+      }
+
+      function prepareInitialScrambledCube() {
+        buildCubeIfNeeded();
+        resetCubeToSolved();
+        cubeRoot.scale.set(1, 1, 1);
+        cubeRoot.rotation.set(0, 0, 0);
+        cubeRoot.updateMatrixWorld(true);
+
+        const scramble1 = generateMoves(12);
+        for (let i = 0; i < scramble1.length; i++) {
+          applyInstantMove(scramble1[i]);
+        }
+        solveQueue1 = scramble1.slice().reverse().map(function (m) {
+          return { axis: m.axis, layer: m.layer, dir: -m.dir };
+        });
+        activeMove = null;
+        movePauseTimer = 0;
+      }
+
+      // ==============================================================
+      // 8. SCHEGGE DI VETRO E SCINTILLE 3D (SOLO ROTTURA SFERA)
+      // ==============================================================
+      let activeShards = [];
+      let activeBursts = [];
+
+      function clearEffects() {
+        for (let i = 0; i < activeShards.length; i++) {
+          scene.remove(activeShards[i].mesh);
+          activeShards[i].mesh.geometry.dispose();
+          activeShards[i].mesh.material.dispose();
+        }
+        activeShards = [];
+
+        for (let i = 0; i < activeBursts.length; i++) {
+          scene.remove(activeBursts[i].points);
+          activeBursts[i].points.geometry.dispose();
+          activeBursts[i].points.material.dispose();
+        }
+        activeBursts = [];
+      }
+
+      function spawnSmallGlassChips(originPoint, count) {
+        for (let i = 0; i < count; i++) {
+          const s = 0.08 + Math.random() * 0.14;
+          const verts = new Float32Array([0, s, 0, -s * 0.8, -s * 0.5, 0, s * 0.85, -s * 0.4, 0]);
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+          geo.computeVertexNormals();
+          const mat = new THREE.MeshBasicMaterial({
+            color: Math.random() < 0.5 ? 0xeafaff : 0xa6e1ff,
+            transparent: true,
+            opacity: 0.95,
+            side: THREE.DoubleSide
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.copy(originPoint);
+          scene.add(mesh);
+
+          activeShards.push({
+            mesh: mesh,
+            vel: new THREE.Vector3(
+              (Math.random() - 0.5) * 3.4,
+              0.8 + Math.random() * 2.2,
+              1.6 + Math.random() * 2.5
+            ),
+            rotVel: new THREE.Vector3(
+              (Math.random() - 0.5) * 14,
+              (Math.random() - 0.5) * 14,
+              (Math.random() - 0.5) * 14
+            ),
+            life: 0,
+            maxLife: 0.95 + Math.random() * 0.45
+          });
+        }
+      }
+
+      function spawnGlassShards() {
+        for (let i = 0; i < 88; i++) {
+          const u = Math.random();
+          const v = Math.random();
+          const theta = 2 * Math.PI * u;
+          const phi = Math.acos(2 * v - 1);
+          const dir = new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta),
+            Math.sin(phi) * Math.sin(theta),
+            Math.cos(phi)
+          );
+
+          const s = 0.18 + Math.random() * 0.30;
+          const verts = new Float32Array([0, s, 0, -s * 0.85, -s * 0.55, 0, s * 0.9, -s * 0.4, 0]);
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+          geo.computeVertexNormals();
+
+          const mat = new THREE.MeshBasicMaterial({
+            color: Math.random() < 0.5 ? 0xdff6ff : 0x99dcff,
+            transparent: true,
+            opacity: 0.92,
+            side: THREE.DoubleSide
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(
+            dir.x * SPHERE_RADIUS,
+            CENTER_Y + dir.y * SPHERE_RADIUS,
+            dir.z * SPHERE_RADIUS
+          );
+          mesh.lookAt(
+            dir.x * (SPHERE_RADIUS + 2),
+            CENTER_Y + dir.y * (SPHERE_RADIUS + 2),
+            dir.z * (SPHERE_RADIUS + 2)
+          );
+          scene.add(mesh);
+
+          activeShards.push({
+            mesh: mesh,
+            vel: dir.multiplyScalar(2.8 + Math.random() * 4.8),
+            rotVel: new THREE.Vector3(
+              (Math.random() - 0.5) * 14,
+              (Math.random() - 0.5) * 14,
+              (Math.random() - 0.5) * 14
+            ),
+            life: 0,
+            maxLife: 1.45 + Math.random() * 0.9
+          });
+        }
+      }
+
+      function spawnSphereSparkBurst(origin, count, paletteHex, speedScale) {
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const velocities = [];
+        const tmpColor = new THREE.Color();
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = origin.x;
+          positions[i * 3 + 1] = origin.y;
+          positions[i * 3 + 2] = origin.z;
+
+          const hex = paletteHex[Math.floor(Math.random() * paletteHex.length)];
+          tmpColor.setHex(hex);
+          colors[i * 3] = tmpColor.r;
+          colors[i * 3 + 1] = tmpColor.g;
+          colors[i * 3 + 2] = tmpColor.b;
+
+          const u = Math.random();
+          const v = Math.random();
+          const theta = 2 * Math.PI * u;
+          const phi = Math.acos(2 * v - 1);
+          const spd = (1.6 + Math.random() * 4.4) * (speedScale || 1);
+          velocities.push(new THREE.Vector3(
+            Math.sin(phi) * Math.cos(theta) * spd,
+            Math.sin(phi) * Math.sin(theta) * spd,
+            Math.cos(phi) * spd
+          ));
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.25 * (speedScale || 1),
+          map: softSnowTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        });
+
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+
+        activeBursts.push({
+          points: points,
+          velocities: velocities,
+          life: 0,
+          maxLife: 1.5 + Math.random() * 0.65
+        });
+      }
+
+      // ==============================================================
+      // 9. MACCHINA A STATI E INTERAZIONE TOCCHI (RAYCASTER)
+      // ==============================================================
+      let state = 'sphere_idle';
+      let stateTime = 0;
+      let sphereTaps = 0;
+      let shakeIntensity = 0;
+      let sphereRecoil = 0;
+      let cubeRecoil = 0;
+      let totalTime = 0;
+
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      function handlePointerDown(e) {
+        initAudio();
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        if (state === 'sphere_idle') {
+          const hitOuter = raycaster.intersectObject(hitSphere);
+          if (hitOuter.length > 0) {
+            const hitGlass = raycaster.intersectObject(glassSphere);
+            const uv = hitGlass.length > 0 ? hitGlass[0].uv : new THREE.Vector2(0.25, 0.5);
+            const hitPoint = hitGlass.length > 0 ? hitGlass[0].point : hitOuter[0].point;
+
+            sphereTaps++;
+            if (sphereTaps === 1) {
+              addCracksAtUV(uv, 1);
+              sphereRecoil = 0.08;
+              shakeIntensity = 0.14;
+              flashLight.intensity = 2.0;
+              playGlassCrack(1);
+              showNeon(CONFIG.promptSphereMain, CONFIG.promptSphereSub2);
+            } else if (sphereTaps === 2) {
+              addCracksAtUV(uv, 2);
+              sphereRecoil = 0.12;
+              shakeIntensity = 0.28;
+              flashLight.intensity = 3.2;
+              spawnSmallGlassChips(hitPoint, 10);
+              playGlassCrack(2);
+              showNeon(CONFIG.promptSphereMain, CONFIG.promptSphereSub1);
+            } else {
+              hideNeon();
+              sphereGroup.visible = false;
+              flashLight.intensity = 8.4;
+              shakeIntensity = 0.48;
+              playExplosionAndShatter();
+              spawnGlassShards();
+              spawnSphereSparkBurst(
+                new THREE.Vector3(0, CENTER_Y, 0),
+                220,
+                [0xffd166, 0x00f0ff, 0xffffff, 0xff4d6d, 0x70e000],
+                1.24
+              );
+              spawnFwBurst(fwWidth * 0.5, fwHeight * 0.48, 70, 1.25, 0.05);
+              state = 'explode_wait';
+              stateTime = 0;
+            }
+          }
+        } else if (state === 'cube_waiting_1') {
+          if (raycaster.intersectObject(hitCube).length > 0) {
+            hideNeon();
+            cubeRecoil = 0.09;
+            moveQueue = solveQueue1.slice();
+            state = 'cube_solving_1';
+            stateTime = 0;
+            startNextMove(0.27);
+          }
+        } else if (state === 'cube_waiting_2') {
+          if (raycaster.intersectObject(hitCube).length > 0) {
+            hideNeon();
+            cubeRecoil = 0.09;
+            const scramble2 = generateMoves(7);
+            moveQueue = scramble2.slice();
+            solveQueue2 = scramble2.slice().reverse().map(function (m) {
+              return { axis: m.axis, layer: m.layer, dir: -m.dir };
+            });
+            state = 'cube_rescrumble_2';
+            stateTime = 0;
+            startNextMove(0.17);
+          }
+        }
+      }
+
+      function handlePointerMove(e) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        let hovering = false;
+        if (state === 'sphere_idle' && raycaster.intersectObject(hitSphere).length > 0) hovering = true;
+        if ((state === 'cube_waiting_1' || state === 'cube_waiting_2') && raycaster.intersectObject(hitCube).length > 0) hovering = true;
+        renderer.domElement.style.cursor = hovering ? 'pointer' : 'default';
+      }
+
+      function resetExperience() {
+        clearEffects();
+        clearFireworks();
+        clearCracks();
+        state = 'sphere_idle';
+        stateTime = 0;
+        sphereTaps = 0;
+        shakeIntensity = 0;
+        sphereRecoil = 0;
+        cubeRecoil = 0;
+        flashLight.intensity = 0;
+        activeMove = null;
+        moveQueue = [];
+        solveQueue1 = [];
+        solveQueue2 = [];
+        nextAmbientFw = 0.5;
+
+        sphereGroup.visible = true;
+        sphereGroup.scale.set(1, 1, 1);
+        cubeRoot.visible = false;
+        if (cubeBuilt) resetCubeToSolved();
+
+        replayBtn.classList.remove('visible');
+        showNeon(CONFIG.promptSphereMain, CONFIG.promptSphereSub3);
+      }
+
+      renderer.domElement.addEventListener('pointerdown', handlePointerDown);
+      renderer.domElement.addEventListener('pointermove', handlePointerMove);
+      replayBtn.addEventListener('click', resetExperience);
+      window.addEventListener('resize', updateLayout);
+
+      updateLayout();
+
+      // ==============================================================
+      // 10. LOOP DI ANIMAZIONE
+      // ==============================================================
+      const clock = new THREE.Clock();
+
+      function easeOutBack(x) {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      }
+
+      function easeInOutCubic(x) {
+        return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        totalTime += dt;
+        stateTime += dt;
+
+        updateFireworks(dt);
+
+        const sArr = snowGeo.attributes.position.array;
+        for (let i = 0; i < snowCount; i++) {
+          sArr[i * 3 + 1] -= snowSpeeds[i] * dt;
+          sArr[i * 3] += Math.sin(totalTime * 0.9 + snowDrift[i]) * 0.36 * dt;
+          if (sArr[i * 3 + 1] < -10) {
+            sArr[i * 3 + 1] = 10;
+            sArr[i * 3] = (Math.random() - 0.5) * 24;
+          }
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+
+        starMat.opacity = 0.68 + Math.sin(totalTime * 1.9) * 0.16;
+
+        const baseZ = getCameraZ();
+        if (shakeIntensity > 0.001) {
+          camera.position.set(
+            (Math.random() - 0.5) * shakeIntensity,
+            (Math.random() - 0.5) * shakeIntensity,
+            baseZ
+          );
+          shakeIntensity *= Math.pow(0.04, dt);
+        } else {
+          camera.position.set(0, 0, baseZ);
+        }
+
+        if (flashLight.intensity > 0.05) {
+          flashLight.intensity *= Math.pow(0.03, dt);
+        } else {
+          flashLight.intensity = 0;
+        }
+
+        if (sphereRecoil > 0.001) sphereRecoil *= Math.pow(0.002, dt);
+        else sphereRecoil = 0;
+
+        if (cubeRecoil > 0.001) cubeRecoil *= Math.pow(0.002, dt);
+        else cubeRecoil = 0;
+
+        // Transizione dolce delle 2 placche uniformi (nascondono le fughe solo a faccia allineata)
+        if (smoothPlate1 && smoothPlate2) {
+          const p1Target = (state === 'cube_show_1' || state === 'cube_waiting_2') ? 1 : 0;
+          const p2Target = (state === 'celebrate') ? 1 : 0;
+
+          if (plate1Opacity < p1Target) plate1Opacity = Math.min(1, plate1Opacity + dt * 2.5);
+          else if (plate1Opacity > p1Target) plate1Opacity = Math.max(0, plate1Opacity - dt * 10.0);
+
+          if (plate2Opacity < p2Target) plate2Opacity = Math.min(1, plate2Opacity + dt * 2.4);
+          else if (plate2Opacity > p2Target) plate2Opacity = Math.max(0, plate2Opacity - dt * 10.0);
+
+          smoothPlate1.material.opacity = plate1Opacity;
+          smoothPlate1.visible = plate1Opacity > 0.005;
+
+          smoothPlate2.material.opacity = plate2Opacity;
+          smoothPlate2.visible = plate2Opacity > 0.005;
+        }
+
+        if (state === 'sphere_idle') {
+          sphereGroup.position.y = CENTER_Y + Math.sin(totalTime * 1.45) * 0.16;
+          const sc = 1 - sphereRecoil;
+          sphereGroup.scale.set(sc, sc, sc);
+          text2026Group.rotation.y = Math.sin(totalTime * 0.9) * 0.42;
+          text2026Group.rotation.x = Math.sin(totalTime * 0.6) * 0.08;
+
+        } else if (state === 'explode_wait') {
+          if (stateTime >= 0.58) {
+            prepareInitialScrambledCube();
+            cubeRoot.visible = true;
+            cubeRoot.scale.set(0.01, 0.01, 0.01);
+            cubeRoot.rotation.set(0.36, -0.52, 0);
+            state = 'cube_pop';
+            stateTime = 0;
+          }
+
+        } else if (state === 'cube_pop') {
+          const p = Math.min(stateTime / 0.65, 1);
+          const s = Math.max(0.01, easeOutBack(p));
+          cubeRoot.scale.set(s, s, s);
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.55) * 0.12;
+          if (p >= 1) {
+            cubeRoot.scale.set(1, 1, 1);
+            showNeon(CONFIG.promptCube1, '');
+            state = 'cube_waiting_1';
+            stateTime = 0;
+          }
+
+        } else if (state === 'cube_waiting_1') {
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.55) * 0.14;
+          cubeRoot.rotation.x += (0.34 + Math.sin(totalTime * 0.85) * 0.06 - cubeRoot.rotation.x) * Math.min(1, dt * 3);
+          cubeRoot.rotation.y += (-0.48 + Math.sin(totalTime * 0.65) * 0.14 - cubeRoot.rotation.y) * Math.min(1, dt * 3);
+
+        } else if (state === 'cube_solving_1') {
+          const cs = 1 - cubeRecoil;
+          cubeRoot.scale.set(cs, cs, cs);
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.55) * 0.1;
+
+          const targetRotX = moveQueue.length <= 3 ? 0.04 : 0.30;
+          const targetRotY = moveQueue.length <= 3 ? 0.0 : -0.38;
+          cubeRoot.rotation.x += (targetRotX - cubeRoot.rotation.x) * Math.min(1, dt * 3.8);
+          cubeRoot.rotation.y += (targetRotY - cubeRoot.rotation.y) * Math.min(1, dt * 3.8);
+
+          if (activeMove) {
+            activeMove.elapsed += dt;
+            const p = Math.min(activeMove.elapsed / activeMove.duration, 1);
+            pivotGroup.rotation[activeMove.axis] = easeInOutCubic(p) * activeMove.dir * (Math.PI / 2);
+
+            if (p >= 1) {
+              pivotGroup.rotation[activeMove.axis] = activeMove.dir * (Math.PI / 2);
+              cubeRoot.updateMatrixWorld(true);
+              for (let i = 0; i < activeMove.group.length; i++) {
+                cubeRoot.attach(activeMove.group[i]);
+                snapCubieTransform(activeMove.group[i]);
+              }
+              pivotGroup.rotation.set(0, 0, 0);
+              activeMove = null;
+              movePauseTimer = 0.045;
+            }
+          } else {
+            movePauseTimer -= dt;
+            if (movePauseTimer <= 0 && !startNextMove(0.27)) {
+              state = 'cube_show_1';
+              stateTime = 0;
+              playSoftChime();
+              flashLight.intensity = 1.9;
+              spawnFwBurst(fwWidth * 0.25, fwHeight * 0.36, 48, 0.95, 0.05);
+              spawnFwBurst(fwWidth * 0.75, fwHeight * 0.36, 48, 0.95, 0.05);
+            }
+          }
+
+        } else if (state === 'cube_show_1') {
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.4) * 0.12;
+          cubeRoot.rotation.x += (0.04 - cubeRoot.rotation.x) * Math.min(1, dt * 4);
+          cubeRoot.rotation.y += (Math.sin(totalTime * 0.65) * 0.07 - cubeRoot.rotation.y) * Math.min(1, dt * 4);
+
+          if (stateTime >= 1.1) {
+            showNeon(CONFIG.promptCube2, '');
+            state = 'cube_waiting_2';
+            stateTime = 0;
+          }
+
+        } else if (state === 'cube_waiting_2') {
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.4) * 0.12;
+          cubeRoot.rotation.x += (0.04 + Math.sin(totalTime * 0.7) * 0.04 - cubeRoot.rotation.x) * Math.min(1, dt * 3);
+          cubeRoot.rotation.y += (Math.sin(totalTime * 0.65) * 0.08 - cubeRoot.rotation.y) * Math.min(1, dt * 3);
+
+        } else if (state === 'cube_rescrumble_2') {
+          const cs = 1 - cubeRecoil;
+          cubeRoot.scale.set(cs, cs, cs);
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.6) * 0.1;
+
+          cubeRoot.rotation.x += (0.34 - cubeRoot.rotation.x) * Math.min(1, dt * 3.5);
+          cubeRoot.rotation.y += (-1.08 - cubeRoot.rotation.y) * Math.min(1, dt * 3.5);
+
+          if (activeMove) {
+            activeMove.elapsed += dt;
+            const p = Math.min(activeMove.elapsed / activeMove.duration, 1);
+            pivotGroup.rotation[activeMove.axis] = easeInOutCubic(p) * activeMove.dir * (Math.PI / 2);
+
+            if (p >= 1) {
+              pivotGroup.rotation[activeMove.axis] = activeMove.dir * (Math.PI / 2);
+              cubeRoot.updateMatrixWorld(true);
+              for (let i = 0; i < activeMove.group.length; i++) {
+                cubeRoot.attach(activeMove.group[i]);
+                snapCubieTransform(activeMove.group[i]);
+              }
+              pivotGroup.rotation.set(0, 0, 0);
+              activeMove = null;
+              movePauseTimer = 0.03;
+            }
+          } else {
+            movePauseTimer -= dt;
+            if (movePauseTimer <= 0 && !startNextMove(0.17)) {
+              moveQueue = solveQueue2.slice();
+              state = 'cube_solving_2';
+              stateTime = 0;
+              startNextMove(0.25);
+            }
+          }
+
+        } else if (state === 'cube_solving_2') {
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.55) * 0.1;
+
+          const targetRotX = moveQueue.length <= 2 ? 0.04 : 0.28;
+          const targetRotY = moveQueue.length <= 2 ? -Math.PI / 2 : -1.18;
+          cubeRoot.rotation.x += (targetRotX - cubeRoot.rotation.x) * Math.min(1, dt * 4.0);
+          cubeRoot.rotation.y += (targetRotY - cubeRoot.rotation.y) * Math.min(1, dt * 4.0);
+
+          if (activeMove) {
+            activeMove.elapsed += dt;
+            const p = Math.min(activeMove.elapsed / activeMove.duration, 1);
+            pivotGroup.rotation[activeMove.axis] = easeInOutCubic(p) * activeMove.dir * (Math.PI / 2);
+
+            if (p >= 1) {
+              pivotGroup.rotation[activeMove.axis] = activeMove.dir * (Math.PI / 2);
+              cubeRoot.updateMatrixWorld(true);
+              for (let i = 0; i < activeMove.group.length; i++) {
+                cubeRoot.attach(activeMove.group[i]);
+                snapCubieTransform(activeMove.group[i]);
+              }
+              pivotGroup.rotation.set(0, 0, 0);
+              activeMove = null;
+              movePauseTimer = 0.04;
+            }
+          } else {
+            movePauseTimer -= dt;
+            if (movePauseTimer <= 0 && !startNextMove(0.25)) {
+              state = 'celebrate';
+              stateTime = 0;
+              playCelebration();
+              flashLight.intensity = 2.8;
+              nextAmbientFw = 0.7;
+              queueGrandFinaleSalvo();
+            }
+          }
+
+        } else if (state === 'celebrate') {
+          cubeRoot.position.y = CENTER_Y + Math.sin(totalTime * 1.4) * 0.14;
+          cubeRoot.rotation.y += (-Math.PI / 2 + Math.sin(totalTime * 0.7) * 0.09 - cubeRoot.rotation.y) * Math.min(1, dt * 3);
+          cubeRoot.rotation.x += (0.04 + Math.sin(totalTime * 0.5) * 0.04 - cubeRoot.rotation.x) * Math.min(1, dt * 3);
+
+          if (stateTime >= 1.4 && !replayBtn.classList.contains('visible')) {
+            replayBtn.classList.add('visible');
+          }
+        }
+
+        // Aggiornamento frammenti di vetro
+        for (let i = activeShards.length - 1; i >= 0; i--) {
+          const sh = activeShards[i];
+          sh.life += dt;
+          sh.vel.y -= 5.8 * dt;
+          sh.mesh.position.addScaledVector(sh.vel, dt);
+          sh.mesh.rotation.x += sh.rotVel.x * dt;
+          sh.mesh.rotation.y += sh.rotVel.y * dt;
+          sh.mesh.rotation.z += sh.rotVel.z * dt;
+          sh.mesh.material.opacity = Math.max(0, 1 - sh.life / sh.maxLife);
+          if (sh.life >= sh.maxLife) {
+            scene.remove(sh.mesh);
+            sh.mesh.geometry.dispose();
+            sh.mesh.material.dispose();
+            activeShards.splice(i, 1);
+          }
+        }
+
+        // Aggiornamento scintille esplosione sfera 2026
+        for (let i = activeBursts.length - 1; i >= 0; i--) {
+          const b = activeBursts[i];
+          b.life += dt;
+          const posArr = b.points.geometry.attributes.position.array;
+          const drag = Math.pow(0.28, dt);
+          for (let j = 0; j < b.velocities.length; j++) {
+            const v = b.velocities[j];
+            v.multiplyScalar(drag);
+            v.y -= 2.4 * dt;
+            posArr[j * 3] += v.x * dt;
+            posArr[j * 3 + 1] += v.y * dt;
+            posArr[j * 3 + 2] += v.z * dt;
+          }
+          b.points.geometry.attributes.position.needsUpdate = true;
+          b.points.material.opacity = Math.max(0, 1 - Math.pow(b.life / b.maxLife, 1.4));
+          if (b.life >= b.maxLife) {
+            scene.remove(b.points);
+            b.points.geometry.dispose();
+            b.points.material.dispose();
+            activeBursts.splice(i, 1);
+          }
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
