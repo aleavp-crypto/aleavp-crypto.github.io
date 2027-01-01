@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auguri Buon 2027!</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      color: #111827;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #fireworks {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
+      user-select: none;
+    }
+
+    .phrase {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.34em;
+      font-size: clamp(1.5rem, 6.8vw, 5.5rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+      white-space: nowrap;
+      color: #cc0c0c;
+      text-shadow:
+        0 0 18px rgba(255, 255, 255, 0.96),
+        0 0 8px rgba(255, 255, 255, 0.96);
+    }
+
+    .word-slot {
+      display: inline-block;
+      will-change: transform;
+    }
+
+    .word-flip {
+      display: inline-block;
+      transform-origin: center center;
+      transform: perspective(750px) rotateY(0deg);
+      padding-left: 0.04em;
+      will-change: transform;
+    }
+
+    .word-flip.css-fallback {
+      transition: transform 0.8s cubic-bezier(0.25, 0.85, 0.25, 1);
+    }
+
+    .word-flip.flipped {
+      transform: perspective(750px) rotateY(180deg);
+    }
+
+    .bang {
+      display: inline-block;
+      transform-origin: center center;
+      will-change: transform;
+    }
+
+    .bang.at-end {
+      margin-left: -0.16em;
+    }
+
+    .controls {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(1.75rem, env(safe-area-inset-bottom, 1.75rem));
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+      pointer-events: none;
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: #6b7280;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      user-select: none;
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
+    }
+
+    body.celebrating .hint {
+      opacity: 1;
+    }
+
+    button#actionBtn {
+      pointer-events: auto;
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 0.9rem 2.3rem;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      background: #111827;
+      box-shadow: 0 8px 24px rgba(17, 24, 39, 0.18);
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+      user-select: none;
+    }
+
+    button#actionBtn:hover:not(:disabled) {
+      background: #1f2937;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(17, 24, 39, 0.24);
+    }
+
+    button#actionBtn:active:not(:disabled) {
+      transform: translateY(0) scale(0.97);
+    }
+
+    button#actionBtn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
+
+  <main class="stage">
+    <h1 class="phrase" id="phrase" aria-label="Auguri Buon 2027!">
+      <span class="bang" id="bang">!</span>
+      <span class="word-slot" id="slot1"><span class="word-flip flipped" id="word1">AUGURI</span></span>
+      <span class="word-slot" id="slot2"><span class="word-flip flipped" id="word2">BUON</span></span>
+      <span class="word-slot" id="slot3"><span class="word-flip flipped" id="word3">2027</span></span>
+    </h1>
+  </main>
+
+  <div class="controls">
+    <span class="hint">Tocca lo schermo per lanciare altri fuochi</span>
+    <button id="actionBtn" type="button">Premi qui</button>
+  </div>
+
+  <script>
+    (() => {
+      const phrase = document.getElementById('phrase');
+      const bang = document.getElementById('bang');
+      const slots = [
+        document.getElementById('slot1'),
+        document.getElementById('slot2'),
+        document.getElementById('slot3')
+      ];
+      const words = [
+        document.getElementById('word1'),
+        document.getElementById('word2'),
+        document.getElementById('word3')
+      ];
+      const actionBtn = document.getElementById('actionBtn');
+
+      let step = 0;
+      let isAnimating = false;
+      let celebrating = false;
+      let stepTimer = null;
+
+      function cancelAnimations(el) {
+        if (el && typeof el.getAnimations === 'function') {
+          el.getAnimations().forEach(a => a.cancel());
+        }
+      }
+
+      function flipWord(el, duration = 820) {
+        if (typeof el.animate === 'function') {
+          el.classList.remove('css-fallback');
+          el.classList.remove('flipped');
+          el.animate(
+            [
+              { transform: 'perspective(750px) rotateY(180deg) scale(1)', offset: 0 },
+              { transform: 'perspective(750px) rotateY(90deg) scale(1.16)', offset: 0.5 },
+              { transform: 'perspective(750px) rotateY(0deg) scale(1)', offset: 1 }
+            ],
+            {
+              duration,
+              easing: 'cubic-bezier(0.25, 0.85, 0.25, 1)'
+            }
+          );
+        } else {
+          el.classList.add('css-fallback');
+          el.classList.remove('flipped');
+        }
+      }
+
+      function moveBangToEnd(duration = 880) {
+        const tracked = [bang, ...slots];
+        const firstRects = tracked.map(el => el.getBoundingClientRect());
+
+        phrase.appendChild(bang);
+        bang.classList.add('at-end');
+
+        const lastRects = tracked.map(el => el.getBoundingClientRect());
+
+        if (typeof bang.animate !== 'function') return;
+
+        slots.forEach((slot, idx) => {
+          const dx = firstRects[idx + 1].left - lastRects[idx + 1].left;
+          const dy = firstRects[idx + 1].top - lastRects[idx + 1].top;
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+            slot.animate(
+              [
+                { transform: `translate(${dx}px, ${dy}px)` },
+                { transform: 'translate(0px, 0px)' }
+              ],
+              {
+                duration: 640,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
+              }
+            );
+          }
+        });
+
+        const bdx = firstRects[0].left - lastRects[0].left;
+        const bdy = firstRects[0].top - lastRects[0].top;
+        const arcHeight = Math.min(130, Math.max(60, Math.abs(bdx) * 0.28));
+
+        bang.animate(
+          [
+            { transform: `translate(${bdx}px, ${bdy}px) rotate(0deg) scale(1)`, offset: 0 },
+            { transform: `translate(${bdx * 0.5}px, ${bdy * 0.5 - arcHeight}px) rotate(180deg) scale(1.32)`, offset: 0.52 },
+            { transform: 'translate(0px, 0px) rotate(360deg) scale(1.14)', offset: 0.9 },
+            { transform: 'translate(0px, 0px) rotate(360deg) scale(1)', offset: 1 }
+          ],
+          {
+            duration,
+            easing: 'cubic-bezier(0.32, 0.08, 0.22, 1)'
+          }
+        );
+      }
+
+      function celebratePulse() {
+        if (typeof phrase.animate !== 'function') return;
+        phrase.animate(
+          [
+            { transform: 'scale(1)' },
+            { transform: 'scale(1.05)' },
+            { transform: 'scale(1)' }
+          ],
+          { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      }
+
+      function resetAll() {
+        clearTimeout(stepTimer);
+        stepTimer = null;
+        stopFireworks();
+        celebrating = false;
+        isAnimating = false;
+        step = 0;
+        document.body.classList.remove('celebrating');
+
+        [phrase, bang, ...slots, ...words].forEach(cancelAnimations);
+
+        phrase.insertBefore(bang, slots[0]);
+        bang.classList.remove('at-end');
+        words.forEach(w => {
+          w.classList.remove('css-fallback');
+          w.classList.add('flipped');
+        });
+
+        actionBtn.textContent = 'Ruota';
+        actionBtn.disabled = false;
+      }
+
+      actionBtn.addEventListener('click', () => {
+        if (isAnimating) return;
+
+        if (step === 0) {
+          isAnimating = true;
+          actionBtn.disabled = true;
+          step = 1;
+          flipWord(words[0], 820);
+          stepTimer = setTimeout(() => {
+            isAnimating = false;
+            actionBtn.disabled = false;
+          }, 840);
+        } else if (step === 1) {
+          isAnimating = true;
+          actionBtn.disabled = true;
+          step = 2;
+          flipWord(words[1], 820);
+          stepTimer = setTimeout(() => {
+            isAnimating = false;
+            actionBtn.disabled = false;
+          }, 840);
+        } else if (step === 2) {
+          isAnimating = true;
+          actionBtn.disabled = true;
+          step = 3;
+          flipWord(words[2], 820);
+          moveBangToEnd(880);
+
+          // Avvio garantito allo scadere della rotazione finale
+          stepTimer = setTimeout(() => {
+            isAnimating = false;
+            celebrating = true;
+            document.body.classList.add('celebrating');
+            actionBtn.textContent = 'Ricomincia';
+            actionBtn.disabled = false;
+            celebratePulse();
+            startFireworks();
+          }, 890);
+        } else {
+          resetAll();
+        }
+      });
+
+      // ===================== FUOCHI D'ARTIFICIO =====================
+      const canvas = document.getElementById('fireworks');
+      const ctx = canvas.getContext('2d');
+
+      let width = 0;
+      let height = 0;
+      let rafId = null;
+      let spawnTimer = null;
+      let introTimers = [];
+      let lastTime = null;
+
+      const rockets = [];
+      const particles = [];
+      const shockwaves = [];
+
+      const PALETTES = [
+        ['#e11d48', '#fb7185', '#d97706'], // cremisi e oro
+        ['#2563eb', '#0891b2', '#7c3aed'], // blu reale, ciano e viola
+        ['#c026d3', '#e11d48', '#ea580c'], // magenta e arancio
+        ['#059669', '#0d9488', '#d97706'], // smeraldo e ambra
+        ['#d97706', '#ea580c', '#b45309'], // oro caldo e rame
+        ['#7c3aed', '#2563eb', '#c026d3']  // violetto festivo
+      ];
+
+      function resizeCanvas() {
+        const w = window.innerWidth || document.documentElement.clientWidth || 360;
+        const h = window.innerHeight || document.documentElement.clientHeight || 640;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = w;
+        height = h;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function rand(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      class Rocket {
+        constructor(startX, targetX, targetY, palette) {
+          this.x = startX;
+          this.y = height + 10;
+          this.targetX = targetX;
+          this.targetY = targetY;
+          this.palette = palette || pick(PALETTES);
+          this.color = this.palette[0];
+          this.gravity = 0.095;
+
+          const distY = Math.max(120, this.y - this.targetY);
+          this.vy = -Math.sqrt(2 * this.gravity * distY) * rand(0.98, 1.03);
+          const timeToApex = Math.abs(this.vy) / this.gravity;
+          this.vx = (this.targetX - this.x) / timeToApex;
+          this.trail = [];
+        }
+
+        update(dt) {
+          this.trail.push({ x: this.x, y: this.y });
+          if (this.trail.length > 9) this.trail.shift();
+
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+          this.vy += this.gravity * dt;
+
+          if (Math.random() < 0.48 * dt) {
+            particles.push({
+              x: this.x + rand(-1.5, 1.5),
+              y: this.y + rand(-1.5, 1.5),
+              vx: rand(-0.6, 0.6),
+              vy: rand(0.3, 1.2),
+              color: this.color,
+              size: rand(1.6, 2.6),
+              alpha: 0.85,
+              decay: rand(0.032, 0.055),
+              drag: 0.96,
+              gravity: 0.04,
+              twinkle: false,
+              trail: [],
+              maxTrail: 0
+            });
+          }
+
+          if (this.vy >= -0.45 || this.y <= this.targetY) {
+            createExplosion(this.x, this.y, this.palette);
+            return false;
+          }
+          return true;
+        }
+
+        draw() {
+          if (this.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(this.trail[0].x, this.trail[0].y);
+            for (let i = 1; i < this.trail.length; i++) {
+              ctx.lineTo(this.trail[i].x, this.trail[i].y);
+            }
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = 0.82;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 3.4, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.globalAlpha = 1;
+          ctx.fill();
+        }
+      }
+
+      function createExplosion(x, y, palette = pick(PALETTES)) {
+        const types = ['peony', 'doubleRing', 'chrysanthemum', 'willow'];
+        const type = pick(types);
+
+        shockwaves.push({
+          x,
+          y,
+          radius: 6,
+          maxRadius: rand(52, 88),
+          color: palette[0],
+          alpha: 0.65
+        });
+
+        if (type === 'doubleRing') {
+          const outerCount = 48;
+          const innerCount = 28;
+          for (let i = 0; i < outerCount; i++) {
+            const angle = (Math.PI * 2 * i) / outerCount + rand(-0.04, 0.04);
+            const speed = rand(5.0, 6.2);
+            particles.push({
+              x, y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              color: palette[0],
+              size: rand(3.0, 4.4),
+              alpha: 1,
+              decay: rand(0.012, 0.018),
+              drag: 0.96,
+              gravity: 0.055,
+              twinkle: Math.random() < 0.3,
+              trail: [],
+              maxTrail: 7
+            });
+          }
+          for (let i = 0; i < innerCount; i++) {
+            const angle = (Math.PI * 2 * i) / innerCount + rand(-0.06, 0.06);
+            const speed = rand(2.5, 3.3);
+            particles.push({
+              x, y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              color: palette[1],
+              size: rand(2.6, 3.8),
+              alpha: 1,
+              decay: rand(0.015, 0.022),
+              drag: 0.95,
+              gravity: 0.05,
+              twinkle: true,
+              trail: [],
+              maxTrail: 6
+            });
+          }
+          return;
+        }
+
+        const isWillow = type === 'willow';
+        const isChrys = type === 'chrysanthemum';
+        const count = isWillow ? 68 : Math.floor(rand(68, 92));
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spread = isChrys ? rand(0.45, 1.08) : rand(0.25, 1.02);
+          const baseSpeed = isWillow ? rand(2.4, 5.6) : rand(2.8, 6.6);
+          const speed = baseSpeed * spread;
+          const color = isWillow ? pick(['#d97706', '#ea580c', '#b45309']) : pick(palette);
+
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color,
+            size: isWillow ? rand(2.4, 3.4) : rand(2.6, 4.4),
+            alpha: 1,
+            decay: isWillow ? rand(0.0085, 0.013) : rand(0.011, 0.019),
+            drag: isWillow ? 0.972 : 0.958,
+            gravity: isWillow ? 0.075 : 0.056,
+            twinkle: Math.random() < (isWillow ? 0.45 : 0.25),
+            trail: [],
+            maxTrail: isWillow ? 10 : (isChrys ? 8 : 6)
+          });
+        }
+      }
+
+      function launchRandomRocket() {
+        const margin = Math.min(80, width * 0.12);
+        const startX = rand(margin, Math.max(margin + 10, width - margin));
+        const targetX = Math.max(margin, Math.min(width - margin, startX + rand(-140, 140)));
+        const targetY = rand(height * 0.12, height * 0.56);
+
+        rockets.push(new Rocket(startX, targetX, targetY));
+        ensureLoop();
+      }
+
+      function ensureLoop() {
+        if (rafId !== null) return;
+        lastTime = null;
+        rafId = requestAnimationFrame(render);
+      }
+
+      function render(now) {
+        const currentW = window.innerWidth || document.documentElement.clientWidth;
+        const currentH = window.innerHeight || document.documentElement.clientHeight;
+        if (currentW && currentH && (currentW !== width || currentH !== height)) {
+          resizeCanvas();
+        }
+
+        // Sincronizzazione sicura del clock esclusivamente su requestAnimationFrame
+        if (lastTime === null) {
+          lastTime = now;
+        }
+        const rawDelta = (now - lastTime) / 1000;
+        lastTime = now;
+        const dt = rawDelta <= 0 ? 1 : Math.min(rawDelta, 0.05) * 60;
+
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const s = shockwaves[i];
+          s.radius += (s.maxRadius - s.radius) * 0.16 * dt + 1.4 * dt;
+          s.alpha -= 0.032 * dt;
+          if (s.alpha <= 0) {
+            shockwaves.splice(i, 1);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 2.4;
+          ctx.globalAlpha = s.alpha;
+          ctx.stroke();
+        }
+
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const alive = rockets[i].update(dt);
+          if (!alive) {
+            rockets.splice(i, 1);
+          } else {
+            rockets[i].draw();
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          if (p.maxTrail > 0) {
+            p.trail.push({ x: p.x, y: p.y });
+            while (p.trail.length > p.maxTrail) p.trail.shift();
+          }
+
+          const dragFactor = Math.pow(p.drag, dt);
+          p.vx *= dragFactor;
+          p.vy = p.vy * dragFactor + p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.alpha -= p.decay * dt;
+
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          let drawAlpha = p.alpha;
+          if (p.twinkle && p.alpha < 0.55) {
+            drawAlpha *= Math.random() < 0.4 ? 0.25 : 1;
+          }
+
+          if (p.trail.length > 1) {
+            ctx.beginPath();
+            ctx.moveTo(p.trail[0].x, p.trail[0].y);
+            for (let j = 1; j < p.trail.length; j++) {
+              ctx.lineTo(p.trail[j].x, p.trail[j].y);
+            }
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = p.size * 0.92;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = drawAlpha * 0.72;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = drawAlpha;
+          ctx.fill();
+        }
+
+        ctx.globalAlpha = 1;
+
+        if (rockets.length > 0 || particles.length > 0 || shockwaves.length > 0 || celebrating) {
+          rafId = requestAnimationFrame(render);
+        } else {
+          rafId = null;
+          lastTime = null;
+        }
+      }
+
+      function scheduleNextVolley() {
+        if (!celebrating) return;
+        const burst = Math.random() < 0.35 ? 2 : 1;
+        for (let i = 0; i < burst; i++) {
+          const t = setTimeout(() => {
+            if (celebrating) launchRandomRocket();
+          }, i * rand(130, 240));
+          introTimers.push(t);
+        }
+        spawnTimer = setTimeout(scheduleNextVolley, rand(480, 900));
+      }
+
+      function startFireworks() {
+        resizeCanvas();
+
+        // Salva inaugurale immediata e ben visibile
+        createExplosion(width * 0.22, height * 0.28, PALETTES[0]);
+        createExplosion(width * 0.78, height * 0.28, PALETTES[1]);
+        launchRandomRocket();
+
+        introTimers.push(setTimeout(() => {
+          if (celebrating) createExplosion(width * 0.5, height * 0.2, PALETTES[4]);
+        }, 180));
+
+        introTimers.push(setTimeout(() => {
+          if (celebrating) {
+            createExplosion(width * 0.3, height * 0.65, PALETTES[2]);
+            createExplosion(width * 0.72, height * 0.63, PALETTES[3]);
+          }
+        }, 380));
+
+        ensureLoop();
+        clearTimeout(spawnTimer);
+        spawnTimer = setTimeout(scheduleNextVolley, 620);
+      }
+
+      function stopFireworks() {
+        clearTimeout(spawnTimer);
+        spawnTimer = null;
+        introTimers.forEach(t => clearTimeout(t));
+        introTimers = [];
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastTime = null;
+        rockets.length = 0;
+        particles.length = 0;
+        shockwaves.length = 0;
+        ctx.clearRect(0, 0, width, height);
+      }
+
+      // Toccare/cliccare lo schermo durante i festeggiamenti fa esplodere un fuoco lì
+      document.addEventListener('pointerdown', (e) => {
+        if (!celebrating) return;
+        if (e.target.closest('button')) return;
+        resizeCanvas();
+        createExplosion(e.clientX, e.clientY);
+        ensureLoop();
+      });
+    })();
+  </script>
+</body>
+</html>
