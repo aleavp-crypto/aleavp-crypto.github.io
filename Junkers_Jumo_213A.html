@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#090c11">
+<title>Junkers Jumo 213A — Spaccato 3D interattivo WebGL</title>
+<style>
+  :root{
+    --bg:#090c11; --panel:#121922; --panel2:#18222e; --line:#263445;
+    --text:#e4edf5; --muted:#93a6b8; --accent:#ffb74d; --accent2:#4fc3f7;
+    --ok:#81c784; --cut:#e05347;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html.fs-lock,body.fs-lock{overflow:hidden;overscroll-behavior:none}
+  body{background:var(--bg);color:var(--text);font:14.5px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 10px;background:linear-gradient(180deg,#101720 0%,#090c11 100%)}
+  header h1{margin:0;font-size:20px;letter-spacing:.3px}
+  .badge{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:11.8px;color:var(--accent2)}
+  .badge.gold{color:var(--accent);border-color:rgba(255,183,77,.35)}
+  .sub{color:var(--muted);font-size:12.6px;flex-basis:100%}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:12px 16px;max-width:1540px;margin:0 auto}
+  .stage{min-width:0}
+  .stage-top{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:8px;align-items:center}
+  .stage-top .spacer{flex:1;min-width:4px}
+  .btn-group{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2)}
+  .btn-group button{border:none;border-right:1px solid var(--line);border-radius:0;padding:6px 11px;font-size:12.8px}
+  .btn-group button:last-child{border-right:none}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px;cursor:pointer}
+  button:hover{border-color:var(--accent2)}
+  button.active{background:#23415a;border-color:var(--accent2);color:#fff}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+  .slice-ctl{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;color:var(--muted)}
+  .slice-ctl input[type=range]{width:90px;accent-color:var(--cut)}
+  .slice-ctl .val{min-width:34px;color:var(--text);font-variant-numeric:tabular-nums;text-align:right}
+  .canvas-wrap{position:relative;height:clamp(340px,58vh,660px);background:radial-gradient(ellipse at 50% 44%,#18212d 0%,#0a0e14 62%,#040609 100%);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 36px rgba(0,0,0,.65)}
+  .canvas-wrap.is-fs{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-height:none;border:none;border-radius:0;z-index:9999}
+  .canvas-wrap:fullscreen{width:100%;height:100%;border:none;border-radius:0}
+  .canvas-wrap:-webkit-full-screen{width:100%;height:100%;border:none;border-radius:0}
+  .canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #glscene{touch-action:none;cursor:grab}
+  #glscene:active{cursor:grabbing}
+  #overlay{pointer-events:none}
+  .hud{position:absolute;top:10px;left:12px;font-size:12.2px;color:#b2c4d4;pointer-events:none;background:rgba(7,10,15,.8);padding:6px 10px;border-radius:8px;border:1px solid rgba(79,195,247,.22);max-width:calc(100% - 24px)}
+  .canvas-wrap.is-fs .hud{top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));max-width:calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+  .hud div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hud-strobo{color:var(--accent2);font-size:11.3px;margin-top:3px;white-space:normal !important}
+  .hint{position:absolute;bottom:8px;right:10px;left:10px;text-align:right;font-size:11px;color:#7a8fa3;pointer-events:none;text-shadow:0 1px 2px #000}
+  .canvas-wrap.is-fs .hint{bottom:calc(58px + env(safe-area-inset-bottom));text-align:center}
+  .fs-bar{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;gap:6px;align-items:center;padding:6px 8px;background:rgba(10,15,22,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(79,195,247,.28);border-radius:12px;z-index:2;max-width:calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+  .canvas-wrap.is-fs .fs-bar{display:flex}
+  .fs-bar button{padding:6px 10px;font-size:12.4px;white-space:nowrap}
+  .fs-bar .fs-exit{background:#3a1d1f;border-color:#c94d4d;color:#ffe5e5}
+  .fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted);background:#0a0e14}
+  .fallback[hidden]{display:none}
+  .controls{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .ctl{display:flex;align-items:center;gap:7px;font-size:12.8px;color:var(--muted)}
+  .ctl label{white-space:nowrap}
+  input[type=range]{accent-color:var(--accent2);width:136px}
+  #angle{width:144px}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12.6px}
+  .val{color:var(--text);min-width:44px;font-variant-numeric:tabular-nums}
+  .firing{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;align-items:center}
+  .firing .lbl{font-size:12px;color:var(--muted);margin-right:4px}
+  .chip{padding:3px 8px;font-size:12px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer}
+  .chip.fire{background:#8b3310;border-color:#ff7a45;color:#fff0e6;box-shadow:0 0 10px rgba(255,112,67,.45)}
+  .chip.sel{border-color:var(--accent);color:var(--accent)}
+  .side{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;align-self:start}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabbtn{flex:1;padding:8px 6px;font-size:13px}
+  .tab-panel[hidden]{display:none}
+  h2{font-size:13px;margin:13px 0 6px;color:var(--accent2);text-transform:uppercase;letter-spacing:.6px}
+  h2:first-child{margin-top:0}
+  .layers{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12.6px}
+  .layers label{display:flex;gap:7px;align-items:center;color:var(--text);cursor:pointer}
+  .layers input{accent-color:var(--accent2)}
+  .complist{display:flex;flex-wrap:wrap;gap:5px}
+  .complist button{font-size:12px;padding:5px 8px}
+  .card{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px}
+  .card h3{margin:0 0 6px;font-size:14.6px;color:var(--accent)}
+  .card p{margin:0 0 8px;font-size:13px;line-height:1.46}
+  .status{font-size:11.4px;color:var(--ok)}
+  .cylmon{margin-top:10px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:12.6px;padding-top:9px;border-top:1px solid var(--line)}
+  #cylPhase{color:var(--text);font-size:12.6px}
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:12.2px}
+  th,td{border:1px solid var(--line);padding:6px 7px;text-align:left;vertical-align:top}
+  th{background:var(--panel2);color:var(--accent2);font-weight:600}
+  .b{display:inline-block;border-radius:5px;padding:1px 6px;font-size:10.2px;white-space:nowrap}
+  .b-ver{background:#1c3b2a;color:var(--ok)}
+  .b-calc{background:#173144;color:var(--accent2)}
+  .b-3d{background:#3a2817;color:var(--accent)}
+  .note{font-size:12px;color:var(--muted);margin:8px 0}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:12px;margin-top:6px}
+  .legend span{display:flex;align-items:center;gap:7px}
+  .sw{width:13px;height:13px;border-radius:3px;display:inline-block;flex:none;border:1px solid rgba(255,255,255,.15)}
+  ul{margin:6px 0;padding-left:19px;font-size:12.8px}
+  li{margin:4px 0}
+  footer{padding:10px 16px 18px;color:#627588;font-size:11.8px;text-align:center}
+  @media (max-width:960px){
+    .layout{grid-template-columns:1fr;padding:10px 12px}
+    .canvas-wrap{height:clamp(290px,46vh,430px)}
+    input[type=range]{width:112px}
+    #angle{width:118px}
+    header h1{font-size:17.5px}
+  }
+  @media (max-width:600px){
+    .stage-top button{padding:6px 9px;font-size:12.4px}
+    .slice-ctl input[type=range]{width:74px}
+    .canvas-wrap.is-fs .hint{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Junkers Jumo 213A</h1>
+  <span class="badge">V12 invertita · 4 tempi · raffreddato a liquido</span>
+  <span class="badge gold">Spaccato 3D WebGL · 100% offline</span>
+  <div class="sub">Modello 3D con spaccato museale, biella madre a forcella + secondaria, 3 valvole/cilindro, riduttore a ingranaggi 2,4:1 e piano di sezione live.</div>
+</header>
+
+<div class="layout">
+  <section class="stage">
+    <div class="stage-top">
+      <div class="btn-group" role="group" aria-label="Modalità spaccato">
+        <button id="modeCut" type="button" class="active">Spaccato</button>
+        <button id="modeFull" type="button">Esterno</button>
+      </div>
+      <label class="slice-ctl" title="Piano di sezione longitudinale dal muso alla coda">
+        <span>Taglio</span>
+        <input type="range" id="cutSlice" min="0" max="100" step="1" value="0">
+        <span class="val" id="cutSliceVal">Off</span>
+      </label>
+      <span class="spacer"></span>
+      <button id="btnReset" type="button">Reset vista</button>
+      <button id="btnFull" type="button" aria-pressed="false" title="Schermo intero (F)">⛶ Schermo intero</button>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="glscene" aria-label="Modello 3D WebGL animato del motore Jumo 213A"></canvas>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div id="webglFallback" class="fallback" hidden>
+        <div><strong>WebGL non disponibile su questo browser/WebView.</strong><br>Attiva l'accelerazione hardware o apri il file in Chrome/Safari/Firefox aggiornato.</div>
+      </div>
+      <div class="hud">
+        <div id="hudAngle">Manovella: 0° / 720°</div>
+        <div id="hudRpm">—</div>
+        <div id="hudStrobo" class="hud-strobo" hidden></div>
+      </div>
+      <div class="hint">trascina = ruota · rotella/pinch = zoom · clic su pezzi/numeri = scheda · doppio clic = reset</div>
+      <div class="fs-bar" id="fsBar" role="toolbar" aria-label="Controlli schermo intero">
+        <button id="fsPlay" type="button" aria-pressed="true">⏸ Pausa</button>
+        <button id="fsMode" type="button">Esterno</button>
+        <button id="fsReset" type="button">Reset</button>
+        <button id="fsExit" type="button" class="fs-exit">✕ Esci</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="btnPlay" type="button" aria-pressed="true">⏸ Pausa</button>
+      <div class="ctl"><label for="rpm">RPM motore</label><input type="range" id="rpm" min="300" max="3250" step="50" value="1200"><span class="val" id="rpmVal">1200</span></div>
+      <div class="ctl"><label for="slow">Rallentatore</label>
+        <select id="slow">
+          <option value="1">×1 (tempo reale)</option>
+          <option value="5">×5</option>
+          <option value="10">×10</option>
+          <option value="20">×20</option>
+          <option value="50" selected>×50</option>
+        </select>
+      </div>
+      <div class="ctl"><label for="angle">Angolo (pausa)</label><input type="range" id="angle" min="0" max="720" step="1" value="0" disabled><span class="val" id="angleVal">0°</span></div>
+      <button id="stepBack" type="button" title="−15° manovella">−15°</button>
+      <button id="stepFwd" type="button" title="+15° manovella">+15°</button>
+    </div>
+
+    <div class="firing" id="firingStrip"><span class="lbl">Accensioni (ordine di Rechlin, ogni 60°):</span></div>
+  </section>
+
+  <aside class="side">
+    <div class="tabs" role="tablist">
+      <button class="tabbtn active" data-tab="tab-comp" type="button" role="tab" aria-selected="true">Componenti</button>
+      <button class="tabbtn" data-tab="tab-dati" type="button" role="tab" aria-selected="false">Dati tecnici</button>
+      <button class="tabbtn" data-tab="tab-guida" type="button" role="tab" aria-selected="false">Guida</button>
+    </div>
+
+    <div id="tab-comp" class="tab-panel" role="tabpanel">
+      <h2>Livelli visibili</h2>
+      <div class="layers">
+        <label><input type="checkbox" data-layer="carter" checked> Carter e blocchi</label>
+        <label><input type="checkbox" data-layer="cooling" checked> Raffreddamento</label>
+        <label><input type="checkbox" data-layer="radiator" checked> Radiatore anulare</label>
+        <label><input type="checkbox" data-layer="supercharger" checked> Compressore</label>
+        <label><input type="checkbox" data-layer="reduction" checked> Riduttore + elica</label>
+        <label><input type="checkbox" data-layer="valvetrain" checked> Distribuzione (3v)</label>
+        <label><input type="checkbox" data-layer="manifolds" checked> Scarichi / Aspiraz.</label>
+        <label><input type="checkbox" data-layer="mw50"> Iniezione MW-50</label>
+        <label><input type="checkbox" data-layer="hotspots" checked> Hotspot numerati</label>
+      </div>
+      <h2>Componenti (clicca anche direttamente sul 3D)</h2>
+      <div class="complist" id="compList"></div>
+      <div class="card">
+        <h3 id="cardTitle">—</h3>
+        <p id="cardBody">Seleziona un componente.</p>
+        <div class="status" id="cardStatus"></div>
+      </div>
+      <div class="cylmon">
+        <label for="cylSelect">Cilindro monitorato:</label>
+        <select id="cylSelect"></select>
+        <span id="cylPhase">—</span>
+      </div>
+    </div>
+
+    <div id="tab-dati" class="tab-panel" role="tabpanel" hidden>
+      <h2>Scheda dati — Jumo 213A</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Parametro</th><th>Valore</th><th>Nota</th></tr>
+        <tr><td>Configurazione</td><td>V12 invertita, 4 tempi, iniezione diretta benzina, raffreddamento a liquido in pressione</td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Angolo bancate</td><td>60°</td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Alesaggio × corsa</td><td>150 × 165 mm (raggio manovella 82,5 mm)</td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Cilindrata</td><td>34,99 L = π/4 · 15² · 16,5 · 12 cm³</td><td><span class="b b-calc">Calcolato</span></td></tr>
+        <tr><td>Compressione</td><td>6,5 : 1 (carburante B4 da 87 ottani)</td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Potenza decollo</td><td>1750 PS (1287 kW) a 3250 giri/min</td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Con MW-50</td><td>2100 PS (1545 kW) operativi a 1,8 ata (prove ≈ 2240 PS)</td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Peso a secco</td><td>≈ 920–940 kg</td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Distribuzione</td><td>SOHC per bancata, <strong>3 valvole/cil.</strong> (2 asp. + 1 scar.), molle e bilancieri</td><td><span class="b b-3d">3D fedele</span></td></tr>
+        <tr><td>Bielle</td><td><em>Hauptpleuel</em> (forcella, bancata sx) + <em>Nebenpleuel</em> (bancata dx)</td><td><span class="b b-3d">3D fedele</span></td></tr>
+        <tr><td>Compressore</td><td>Centrifugo posteriore; 213A monostadio 2 velocità + <em>Dralldrossel</em></td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Riduttore ed elica</td><td>Ingranaggi 15/36 denti = <strong>2,4 : 1</strong> (3250 → 1354 rpm); elica Junkers VS 111</td><td><span class="b b-3d">3D fedele</span></td></tr>
+        <tr><td>Ordine accensione</td><td>Rechlin (1943): <strong>1-10-3-8-5-7-6-9-4-11-2-12</strong> · Mappatura: <span id="firingOrder">—</span></td><td><span class="b b-ver">Verificato</span></td></tr>
+        <tr><td>Produzione</td><td>≈ 9000 esemplari (1942–1945): Fw 190 D, Ta 152, Ju 88/188/388, He 111</td><td><span class="b b-ver">Verificato</span></td></tr>
+      </table></div>
+      <p class="note">I bordi rosso vermiglio evidenziano le superfici sezionate nello spaccato museale.</p>
+      <h2>Legenda colori</h2>
+      <div class="legend">
+        <span><i class="sw" style="background:#ff6b2b"></i> Espansione</span>
+        <span><i class="sw" style="background:#9d948c"></i> Scarico</span>
+        <span><i class="sw" style="background:#3dc4ff"></i> Aspirazione / valvole asp.</span>
+        <span><i class="sw" style="background:#ffcb42"></i> Compressione</span>
+        <span><i class="sw" style="background:#26b6f6"></i> Refrigerante</span>
+        <span><i class="sw" style="background:#e2437b"></i> MW-50</span>
+        <span><i class="sw" style="background:#f08078"></i> Valvola scarico</span>
+        <span><i class="sw" style="background:#c9382b"></i> Bordo spaccato</span>
+      </div>
+    </div>
+
+    <div id="tab-guida" class="tab-panel" hidden>
+      <h2>Come esplorare lo spaccato 3D</h2>
+      <ul>
+        <li><strong>Spaccato / Esterno:</strong> alterna tra lo spaccato museale con sezioni rosse e il motore chiuso esterno.</li>
+        <li><strong>Taglio (0–100%):</strong> fa scorrere una sezione longitudinale dal radiatore al compressore lasciando visibili gli organi interni in movimento.</li>
+        <li><strong>Schermo intero:</strong> premi <strong>⛶ Schermo intero</strong> per nascondere l'interfaccia e usare tutto il display dello smartphone (su Android rimuove anche le barre del browser; su iPhone usa il pieno viewport).</li>
+        <li><strong>Navigazione libera:</strong> trascina per ruotare il motore da qualsiasi angolazione, usa rotella o <em>pinch</em> per zoomare (fino a ×6) e tocca un pezzo 3D o un numero per aprirne la scheda.</li>
+        <li><strong>Scorciatoie tastiera:</strong> <code>Spazio</code> = play/pausa, <code>C</code> = spaccato/esterno, <code>F</code> = schermo intero, <code>R</code> o doppio clic = reset vista, <code>Esc</code> = esci da schermo intero.</li>
+      </ul>
+      <h2>Effetto stroboscopico (×1)</h2>
+      <ul>
+        <li>A ×1 su schermo 60 Hz ogni fotogramma avanza di <strong>RPM ÷ 10 gradi</strong> (a 3250 rpm sono 325°/fotogr., percepiti come −35° indietro). Usa il rallentatore <strong>×20–×50</strong> per un moto fluido.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+<footer>Modello 3D didattico Junkers Jumo 213A — WebGL nativo offline.</footer>
+<noscript><p style="padding:16px;color:#93a4b3">Questa visualizzazione richiede JavaScript e WebGL.</p></noscript>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var canvasWrap = $('canvasWrap'), glCanvas = $('glscene'), ovCanvas = $('overlay'), octx = ovCanvas.getContext('2d');
+var DEG = Math.PI/180;
+function mod(a,n){ return ((a%n)+n)%n; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+// 1. DATI CINEMATICI JUMO 213A
+var R=82.5, ROD=290, SPACING=186, BORE_R=71, LINER_OUT=77, JACKET_OUT=88, HB=30*DEG;
+var S_MAX=ROD+R, DECK=172, HEAD=446, PHASES=[0,120,240,240,120,0];
+var PROP_RATIO=2.4, CYCLE_WRAP=4320;
+var DEFAULT_YAW=33, DEFAULT_PITCH=17;
+var cylinders=[];
+['R','L'].forEach(function(bank,b){
+  for(var i=0;i<6;i++){
+    var sg=bank==='R'?1:-1, beta=sg*HB;
+    var tdc=mod((bank==='R'?30:-30)-PHASES[i],360);
+    var num=bank==='R'?(i+1):(12-i);
+    var rev2=bank==='R'?(i===1||i===3||i===5):(i===0||i===1||i===3);
+    cylinders.push({
+      id:b*6+i+1, num:num, label:bank+(i+1), bank:bank, sg:sg, i:i,
+      x:(i-2.5)*SPACING, beta:beta,
+      u:[0,-Math.cos(HB),sg*Math.sin(HB)],
+      phase:PHASES[i]*DEG, fire:tdc+(rev2?360:0),
+      _s:S_MAX, _c:0, _st:null, _liftI:0, _liftE:0
+    });
+  }
+});
+var firingOrder=cylinders.slice().sort(function(a,b){return a.fire-b.fire;});
+var STROKES=[
+  {name:'Espansione',color:'#ff6b2b',rgb:[1.00,0.42,0.17]},
+  {name:'Scarico',color:'#9d948c',rgb:[0.62,0.58,0.55]},
+  {name:'Aspirazione',color:'#3dc4ff',rgb:[0.24,0.77,1.00]},
+  {name:'Compressione',color:'#ffcb42',rgb:[1.00,0.80,0.26]}
+];
+function strokeOf(c){return Math.floor(c/180)%4;}
+
+var GROUP_KEYS=['crank','pistons','cylinders','reduction','supercharger','cooling','valvetrain','mw50','carter','radiator'];
+var GROUP_IDS={}; GROUP_KEYS.forEach(function(k,i){GROUP_IDS[k]=i+1;});
+
+var COMPONENTS={
+  crank:{n:1,t:'Albero motore',s:'V12 invertita 60°, corsa 165 mm, ordine di Rechlin verificati.',
+    b:'Posto in alto nella V invertita e sostenuto da 7 supporti di banco. Le 6 manovelle con contrappesi forgiati sono sfalsate di 120°: con bancate a 60° garantiscono accensioni regolari ogni 60° (ordine di Rechlin 1943: 1-10-3-8-5-7-6-9-4-11-2-12).'},
+  pistons:{n:2,t:'Pistoni e bielle',s:'Hauptpleuel (forcella) + Nebenpleuel (secondaria), pistoni a 5 fasce.',
+    b:'Ogni perno accoppia coassialmente una biella madre a forcella (bancata sinistra) e una biella secondaria (bancata destra) a doppio T con bronzine. I pistoni a 5 fasce mostrano la fase attiva e il lampo d\'accensione nella camera di combustione.'},
+  cylinders:{n:3,t:'Cilindri, canne e teste',s:'Alesaggio 150 mm, 34,99 L, compressione 6,5:1 (B4).',
+    b:'Due bancate da 6 cilindri rovesciati con canne in acciaio rettificato (in spaccato sulla bancata destra e su L1 con bordi rossi). Baricentro basso, visibilità anteriore ottimale e manutenzione agevole dal basso.'},
+  reduction:{n:4,t:'Riduttore ed elica VS 111',s:'Ingranaggi 15/36 denti = rapporto esatto 2,4:1.',
+    b:'Pignone a 15 denti sull\'albero motore e ruota condotta a 36 denti sull\'asse elica ribassato (senso opposto, 3250 → 1354 giri/min). Aziona l\'elica tripala Junkers VS 111 svergolata con ogiva parzialmente sezionata.'},
+  supercharger:{n:5,t:'Compressore centrifugo',s:'213A: monostadio 2 velocità + Dralldrossel.',
+    b:'Montato sul retro con voluta a chiocciola sezionata, girante a 12 palette curve e farfalla a vortice (Dralldrossel) in ingresso. Spinge l\'aria compressa nei condotti superiori verso la V interna.'},
+  cooling:{n:6,t:'Raffreddamento pressurizzato',s:'Acqua-glicole in pressione fino a ≈ 120 °C.',
+    b:'Le intercapedini azzurre circondano ogni canna in acciaio e sono collegate tramite collettori longitudinali al radiatore anulare frontale, riducendo volumi e resistenza aerodinamica rispetto al Jumo 211.'},
+  valvetrain:{n:7,t:'Distribuzione SOHC (3 valvole)',s:'2 aspirazione + 1 scarico, molle e bilancieri.',
+    b:'Ogni bancata ha un albero a camme in testa che ruota a metà giri motore, con 18 lobi fasati sull\'ordine di Rechlin. Le molle elicoidali 3D si comprimono realmente mentre i bilancieri azionano le valvole.'},
+  mw50:{n:8,t:'Iniezione MW-50',s:'Miscela acqua-metanolo 50/50: fino a 2100 PS (1,8 ata).',
+    b:'Spruzzata nella bocca del compressore sotto la quota critica, raffredda la carica e sopprime la detonazione. Attiva il livello per vedere serbatoio, tubazione e nebbia in ingresso.'},
+  carter:{n:9,t:'Carter superiore',s:'Fusione alettata con 7 paratie di banco.',
+    b:'Nella V invertita il basamento e la coppa a secco si trovano sopra l\'albero motore. I bordi rossi evidenziano lo spaccato museale.'},
+  radiator:{n:10,t:'Radiatore anulare e collettori',s:'Ringkühler frontale, scarichi laterali e pompa iniezione.',
+    b:'Il radiatore anulare frontale (tipico del Fw 190 D-9) avvolge il riduttore. Lateralmente sporgono i 12 scarichi che brillano in fase di scarico; nella V interna corrono i collettori di aspirazione e la pompa d\'iniezione diretta.'}
+};
+
+var state={
+  playing:true, rpm:1200, slow:50, spin:0,
+  yaw:DEFAULT_YAW, pitch:DEFAULT_PITCH, zoom:1.0,
+  renderMode:'cutaway', cutSlice:0,
+  layers:{carter:true,cooling:true,radiator:true,supercharger:true,reduction:true,valvetrain:true,manifolds:true,mw50:false,hotspots:true},
+  selected:'crank', selCyl:2
+};
+if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) state.playing=false;
+
+// 2. MATEMATICA 3D
+function m4Id(o){o=o||new Float32Array(16);o.fill(0);o[0]=o[5]=o[10]=o[15]=1;return o;}
+function m4Mul(o,a,b){
+  var a00=a[0],a01=a[1],a02=a[2],a03=a[3],a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+      a20=a[8],a21=a[9],a22=a[10],a23=a[11],a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+  for(var i=0;i<16;i+=4){
+    var b0=b[i],b1=b[i+1],b2=b[i+2],b3=b[i+3];
+    o[i]=b0*a00+b1*a10+b2*a20+b3*a30; o[i+1]=b0*a01+b1*a11+b2*a21+b3*a31;
+    o[i+2]=b0*a02+b1*a12+b2*a22+b3*a32; o[i+3]=b0*a03+b1*a13+b2*a23+b3*a33;
+  }
+  return o;
+}
+function m4Persp(o,fov,asp,n,f){
+  var t=1/Math.tan(fov*0.5), nf=1/(n-f);
+  o.fill(0); o[0]=t/asp; o[5]=t; o[10]=(f+n)*nf; o[11]=-1; o[14]=2*f*n*nf; return o;
+}
+function m4Look(o,e,c,u){
+  var zx=e[0]-c[0],zy=e[1]-c[1],zz=e[2]-c[2],l=Math.hypot(zx,zy,zz)||1;
+  zx/=l;zy/=l;zz/=l;
+  var xx=u[1]*zz-u[2]*zy,xy=u[2]*zx-u[0]*zz,xz=u[0]*zy-u[1]*zx;
+  l=Math.hypot(xx,xy,xz)||1; xx/=l;xy/=l;xz/=l;
+  var yx=zy*xz-zz*xy,yy=zz*xx-zx*xz,yz=zx*xy-zy*xx;
+  o[0]=xx;o[1]=yx;o[2]=zx;o[3]=0;
+  o[4]=xy;o[5]=yy;o[6]=zy;o[7]=0;
+  o[8]=xz;o[9]=yz;o[10]=zz;o[11]=0;
+  o[12]=-(xx*e[0]+xy*e[1]+xz*e[2]); o[13]=-(yx*e[0]+yy*e[1]+yz*e[2]); o[14]=-(zx*e[0]+zy*e[1]+zz*e[2]); o[15]=1;
+  return o;
+}
+function m4TRX(o,tx,ty,tz,a){
+  var c=Math.cos(a),s=Math.sin(a);
+  o[0]=1;o[1]=0;o[2]=0;o[3]=0;
+  o[4]=0;o[5]=c;o[6]=s;o[7]=0;
+  o[8]=0;o[9]=-s;o[10]=c;o[11]=0;
+  o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1;
+  return o;
+}
+function m4TRXS(o,tx,ty,tz,a,sx,sy,sz){
+  var c=Math.cos(a),s=Math.sin(a);
+  o[0]=sx;o[1]=0;o[2]=0;o[3]=0;
+  o[4]=0;o[5]=c*sy;o[6]=s*sy;o[7]=0;
+  o[8]=0;o[9]=-s*sz;o[10]=c*sz;o[11]=0;
+  o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1;
+  return o;
+}
+function m3Norm(o,m){
+  var a00=m[0],a01=m[1],a02=m[2],a10=m[4],a11=m[5],a12=m[6],a20=m[8],a21=m[9],a22=m[10];
+  var b01=a22*a11-a12*a21, b11=-a22*a10+a12*a20, b21=a21*a10-a11*a20;
+  var d=a00*b01+a01*b11+a02*b21;
+  if(!d){o[0]=1;o[1]=0;o[2]=0;o[3]=0;o[4]=1;o[5]=0;o[6]=0;o[7]=0;o[8]=1;return o;}
+  d=1/d;
+  o[0]=b01*d; o[1]=(-a22*a01+a02*a21)*d; o[2]=(a12*a01-a02*a11)*d;
+  o[3]=b11*d; o[4]=(a22*a00-a02*a20)*d; o[5]=(-a12*a00+a02*a10)*d;
+  o[6]=b21*d; o[7]=(-a21*a00+a01*a20)*d; o[8]=(a11*a00-a01*a10)*d;
+  return o;
+}
+function projP(p,vp,w,h){
+  var x=p[0],y=p[1],z=p[2];
+  var cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12], cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
+  var cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];
+  if(cw<=0.1) return null;
+  return {x:(cx/cw*0.5+0.5)*w, y:(0.5-cy/cw*0.5)*h};
+}
+
+// 3. WEBGL INIT + SHADERS (illuminazione studio ad alto contrasto + ACES Filmic)
+var gl=null;
+try{
+  gl=glCanvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:false})
+   || glCanvas.getContext('experimental-webgl',{antialias:true,alpha:true});
+}catch(e){gl=null;}
+if(!gl){ $('webglFallback').hidden=false; return; }
+
+function mkSh(t,s){
+  var h=gl.createShader(t); gl.shaderSource(h,s); gl.compileShader(h);
+  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h));
+  return h;
+}
+function mkPr(vs,fs){
+  var p=gl.createProgram();
+  gl.attachShader(p,mkSh(gl.VERTEX_SHADER,vs));
+  gl.attachShader(p,mkSh(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+
+var MAIN_VS='attribute vec3 aPos,aNor;uniform mat4 uModel,uVP;uniform mat3 uNMat;varying vec3 vWP,vN;'+
+  'void main(){vec4 w=uModel*vec4(aPos,1.0);vWP=w.xyz;vN=normalize(uNMat*aNor);gl_Position=uVP*w;}';
+
+var MAIN_FS='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n'+
+  'varying vec3 vWP,vN;uniform vec3 uCam,uCol,uEmi;uniform float uMet,uRgh,uAlp,uHi,uClipOn,uClipX,uCut,uT;'+
+  'vec3 env(vec3 r,float g){float y=clamp(r.y*0.5+0.5,0.0,1.0);'+
+  'vec3 c=mix(vec3(0.025,0.032,0.045),vec3(0.10,0.13,0.18),smoothstep(0.15,0.48,y));'+
+  'c=mix(c,vec3(0.28,0.36,0.48),smoothstep(0.55,0.92,y));'+
+  'vec3 s1=normalize(vec3(-0.46,0.78,0.44)),s2=normalize(vec3(0.68,0.38,-0.62)),s3=normalize(vec3(0.15,0.96,0.22));'+
+  'c+=vec3(1.55,1.42,1.24)*pow(max(dot(r,s1),0.0001),mix(48.0,6.0,g))*0.95;'+
+  'c+=vec3(0.65,0.90,1.25)*pow(max(dot(r,s2),0.0001),mix(32.0,5.0,g))*0.70;'+
+  'c+=vec3(0.95,1.02,1.10)*pow(max(dot(r,s3),0.0001),mix(20.0,4.0,g))*0.35;'+
+  'return c;}'+
+  'vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}'+
+  'void main(){float cb=0.0;if(uClipOn>0.5){float d=vWP.x-uClipX;if(d<0.0)discard;cb=1.0-smoothstep(0.0,7.0,d);}'+
+  'vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=normalize(uCam-vWP);float nv=max(dot(N,V),0.001);'+
+  'float gr=sin(vWP.x*0.37)*sin(vWP.y*0.37)*sin(vWP.z*0.37);'+
+  'vec3 bc=pow(max(uCol,vec3(0.0001)),vec3(1.48))*(1.0+gr*0.04*uRgh);'+
+  'if(!gl_FrontFacing&&uCut<0.5)bc*=0.52;'+
+  'vec3 L1=normalize(vec3(-0.48,0.76,0.44)),L2=normalize(vec3(0.72,0.22,0.66)),L3=normalize(vec3(0.32,0.48,-0.82));'+
+  'float ao=mix(0.46,1.0,N.y*0.5+0.5)*mix(0.68,1.0,smoothstep(50.0,320.0,length(vWP.yz)));'+
+  'float sh=mix(128.0,16.0,uRgh*uRgh);'+
+  'vec3 lit=vec3(1.40,1.32,1.20)*max(dot(N,L1),0.0)+vec3(0.32,0.46,0.68)*max(dot(N,L2),0.0)+vec3(0.46,0.55,0.70)*max(dot(N,L3),0.0)+vec3(0.11,0.14,0.18)*ao;'+
+  'vec3 dif=bc*(1.0-uMet*0.72)*lit;'+
+  'float sp=pow(max(dot(N,normalize(L1+V)),0.0001),sh)*1.35+pow(max(dot(N,normalize(L2+V)),0.0001),sh*0.65)*0.40+pow(max(dot(N,normalize(L3+V)),0.0001),sh*0.55)*0.65;'+
+  'vec3 f0=mix(vec3(0.04),bc,uMet);vec3 F=f0+(1.0-f0)*pow(max(1.0-nv,0.0001),4.5);'+
+  'vec3 rim=vec3(0.48,0.66,0.88)*pow(max(1.0-nv,0.0001),3.2)*0.24*(0.35+0.65*ao);'+
+  'vec3 col=dif+mix(vec3(1.0),bc,uMet)*sp*mix(1.38,0.20,uRgh)+env(reflect(-V,N),uRgh)*F*mix(1.05,0.14,uRgh)*ao+rim+uEmi;'+
+  'float oa=uAlp;'+
+  'if(cb>0.01){col=mix(col,vec3(1.15,0.16,0.09),cb*0.95);oa=max(oa,cb*0.96);}'+
+  'if(uHi>0.5){float p=0.72+0.28*sin(uT*3.8);col+=vec3(1.10,0.72,0.16)*(0.10+pow(max(1.0-nv,0.0001),2.0)*0.58)*p;}'+
+  'col=pow(max(aces(col*1.24),vec3(0.0001)),vec3(0.66));gl_FragColor=vec4(col,oa);}';
+
+var PICK_VS='attribute vec3 aPos;uniform mat4 uModel,uVP;varying vec3 vWP;void main(){vec4 w=uModel*vec4(aPos,1.0);vWP=w.xyz;gl_Position=uVP*w;}';
+var PICK_FS='precision mediump float;varying vec3 vWP;uniform float uPid,uClipOn,uClipX;void main(){if(uClipOn>0.5&&vWP.x<uClipX)discard;gl_FragColor=vec4(uPid/255.0,0.0,0.0,1.0);}';
+
+var prog, pickProg;
+try{
+  prog=mkPr(MAIN_VS,MAIN_FS);
+  pickProg=mkPr(PICK_VS,PICK_FS);
+}catch(e){
+  console.error(e); $('webglFallback').hidden=false; return;
+}
+
+var U={};
+['uModel','uVP','uNMat','uCam','uCol','uEmi','uMet','uRgh','uAlp','uHi','uClipOn','uClipX','uCut','uT'].forEach(function(k){U[k]=gl.getUniformLocation(prog,k);});
+var A_POS=gl.getAttribLocation(prog,'aPos'), A_NOR=gl.getAttribLocation(prog,'aNor');
+var PU={uModel:gl.getUniformLocation(pickProg,'uModel'),uVP:gl.getUniformLocation(pickProg,'uVP'),uPid:gl.getUniformLocation(pickProg,'uPid'),uClipOn:gl.getUniformLocation(pickProg,'uClipOn'),uClipX:gl.getUniformLocation(pickProg,'uClipX')};
+var PA_POS=gl.getAttribLocation(pickProg,'aPos');
+
+// FBO per picking 3D
+var PW=256, PH=256, pickFBO=null;
+try{
+  pickFBO=gl.createFramebuffer();
+  var pTex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,pTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,PW,PH,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  var pRB=gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER,pRB);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,PW,PH);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,pickFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pTex,0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,pRB);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) pickFBO=null;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+}catch(e){pickFBO=null;}
+
+// 4. MESHBUILDER
+function MB(){this.v=[];this.i=[];}
+MB.prototype.av=function(x,y,z,nx,ny,nz){var k=this.v.length/6;this.v.push(x,y,z,nx,ny,nz);return k;};
+MB.prototype.fq=function(a,b,c,d){
+  var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
+  nx/=l;ny/=l;nz/=l;
+  var i0=this.av(a[0],a[1],a[2],nx,ny,nz),i1=this.av(b[0],b[1],b[2],nx,ny,nz),
+      i2=this.av(c[0],c[1],c[2],nx,ny,nz),i3=this.av(d[0],d[1],d[2],nx,ny,nz);
+  this.i.push(i0,i1,i2,i0,i2,i3);
+};
+MB.prototype.ft=function(a,b,c){
+  var ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  var nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
+  nx/=l;ny/=l;nz/=l;
+  this.i.push(this.av(a[0],a[1],a[2],nx,ny,nz),this.av(b[0],b[1],b[2],nx,ny,nz),this.av(c[0],c[1],c[2],nx,ny,nz));
+};
+MB.prototype.box=function(x0,x1,y0,y1,z0,z1){
+  var t;
+  if(x0>x1){t=x0;x0=x1;x1=t;} if(y0>y1){t=y0;y0=y1;y1=t;} if(z0>z1){t=z0;z0=z1;z1=t;}
+  this.fq([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]);
+  this.fq([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]);
+  this.fq([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1]);
+  this.fq([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0]);
+  this.fq([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]);
+  this.fq([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);
+};
+function ap(ax,a,u,v,cx,cy,cz){return ax==='x'?[cx+a,cy+u,cz+v]:ax==='y'?[cx+u,cy+a,cz+v]:[cx+u,cy+v,cz+a];}
+function an(ax,a,u,v){return ax==='x'?[a,u,v]:ax==='y'?[u,a,v]:[u,v,a];}
+MB.prototype.cyl=function(a0,a1,r0,r1,sg,ax,cx,cy,cz,c0,c1){
+  cx=cx||0;cy=cy||0;cz=cz||0;
+  var h=Math.hypot(a1-a0,r0-r1)||1, na=(r0-r1)/h, nr=(a1-a0)/h, b=this.v.length/6, k,ang,ca,sa,p0,p1,n;
+  for(k=0;k<=sg;k++){
+    ang=k/sg*2*Math.PI; ca=Math.cos(ang); sa=Math.sin(ang);
+    n=an(ax,na,ca*nr,sa*nr); p0=ap(ax,a0,ca*r0,sa*r0,cx,cy,cz); p1=ap(ax,a1,ca*r1,sa*r1,cx,cy,cz);
+    this.av(p0[0],p0[1],p0[2],n[0],n[1],n[2]); this.av(p1[0],p1[1],p1[2],n[0],n[1],n[2]);
+  }
+  for(k=0;k<sg;k++){var j=b+k*2;this.i.push(j,j+1,j+3,j,j+3,j+2);}
+  if(c0&&r0>0.01){
+    var n0=an(ax,-1,0,0),pc=ap(ax,a0,0,0,cx,cy,cz),ic=this.av(pc[0],pc[1],pc[2],n0[0],n0[1],n0[2]),b0=this.v.length/6;
+    for(k=0;k<=sg;k++){ang=k/sg*2*Math.PI;var q=ap(ax,a0,Math.cos(ang)*r0,Math.sin(ang)*r0,cx,cy,cz);this.av(q[0],q[1],q[2],n0[0],n0[1],n0[2]);}
+    for(k=0;k<sg;k++)this.i.push(ic,b0+k,b0+k+1);
+  }
+  if(c1&&r1>0.01){
+    var n1=an(ax,1,0,0),pc1=ap(ax,a1,0,0,cx,cy,cz),ic1=this.av(pc1[0],pc1[1],pc1[2],n1[0],n1[1],n1[2]),b1=this.v.length/6;
+    for(k=0;k<=sg;k++){ang=k/sg*2*Math.PI;var q2=ap(ax,a1,Math.cos(ang)*r1,Math.sin(ang)*r1,cx,cy,cz);this.av(q2[0],q2[1],q2[2],n1[0],n1[1],n1[2]);}
+    for(k=0;k<sg;k++)this.i.push(ic1,b1+k+1,b1+k);
+  }
+};
+MB.prototype.shell=function(a0,a1,rIn,rOut,g0,g1,sg,ax,cx,cy,cz,cut){
+  cx=cx||0;cy=cy||0;cz=cz||0;
+  var full=Math.abs((g1-g0)-2*Math.PI)<0.01, k,ang,ca,sa,p0,p1,n;
+  var bO=this.v.length/6;
+  for(k=0;k<=sg;k++){ang=g0+(g1-g0)*k/sg;ca=Math.cos(ang);sa=Math.sin(ang);n=an(ax,0,ca,sa);
+    p0=ap(ax,a0,ca*rOut,sa*rOut,cx,cy,cz);p1=ap(ax,a1,ca*rOut,sa*rOut,cx,cy,cz);
+    this.av(p0[0],p0[1],p0[2],n[0],n[1],n[2]);this.av(p1[0],p1[1],p1[2],n[0],n[1],n[2]);}
+  for(k=0;k<sg;k++){var j=bO+k*2;this.i.push(j,j+1,j+3,j,j+3,j+2);}
+  var bI=this.v.length/6;
+  for(k=0;k<=sg;k++){ang=g0+(g1-g0)*k/sg;ca=Math.cos(ang);sa=Math.sin(ang);n=an(ax,0,-ca,-sa);
+    p0=ap(ax,a0,ca*rIn,sa*rIn,cx,cy,cz);p1=ap(ax,a1,ca*rIn,sa*rIn,cx,cy,cz);
+    this.av(p0[0],p0[1],p0[2],n[0],n[1],n[2]);this.av(p1[0],p1[1],p1[2],n[0],n[1],n[2]);}
+  for(k=0;k<sg;k++){var j2=bI+k*2;this.i.push(j2,j2+3,j2+1,j2,j2+2,j2+3);}
+  var n0=an(ax,-1,0,0),n1=an(ax,1,0,0),b0=this.v.length/6;
+  for(k=0;k<=sg;k++){ang=g0+(g1-g0)*k/sg;ca=Math.cos(ang);sa=Math.sin(ang);
+    p0=ap(ax,a0,ca*rIn,sa*rIn,cx,cy,cz);p1=ap(ax,a0,ca*rOut,sa*rOut,cx,cy,cz);
+    this.av(p0[0],p0[1],p0[2],n0[0],n0[1],n0[2]);this.av(p1[0],p1[1],p1[2],n0[0],n0[1],n0[2]);}
+  for(k=0;k<sg;k++){var j3=b0+k*2;this.i.push(j3,j3+1,j3+3,j3,j3+3,j3+2);}
+  var b1=this.v.length/6;
+  for(k=0;k<=sg;k++){ang=g0+(g1-g0)*k/sg;ca=Math.cos(ang);sa=Math.sin(ang);
+    p0=ap(ax,a1,ca*rIn,sa*rIn,cx,cy,cz);p1=ap(ax,a1,ca*rOut,sa*rOut,cx,cy,cz);
+    this.av(p0[0],p0[1],p0[2],n1[0],n1[1],n1[2]);this.av(p1[0],p1[1],p1[2],n1[0],n1[1],n1[2]);}
+  for(k=0;k<sg;k++){var j4=b1+k*2;this.i.push(j4,j4+3,j4+1,j4,j4+2,j4+3);}
+  if(!full){
+    var ct=cut||this, c0=Math.cos(g0),s0=Math.sin(g0),c1=Math.cos(g1),s1=Math.sin(g1);
+    ct.fq(ap(ax,a0,c0*rIn,s0*rIn,cx,cy,cz),ap(ax,a1,c0*rIn,s0*rIn,cx,cy,cz),ap(ax,a1,c0*rOut,s0*rOut,cx,cy,cz),ap(ax,a0,c0*rOut,s0*rOut,cx,cy,cz));
+    ct.fq(ap(ax,a0,c1*rOut,s1*rOut,cx,cy,cz),ap(ax,a1,c1*rOut,s1*rOut,cx,cy,cz),ap(ax,a1,c1*rIn,s1*rIn,cx,cy,cz),ap(ax,a0,c1*rIn,s1*rIn,cx,cy,cz));
+  }
+};
+MB.prototype.lathe=function(pr,sg,ax,cx,cy,cz,g0,g1,cut){
+  cx=cx||0;cy=cy||0;cz=cz||0; g0=g0!==undefined?g0:0; g1=g1!==undefined?g1:2*Math.PI;
+  var full=Math.abs((g1-g0)-2*Math.PI)<0.01;
+  for(var s=0;s<pr.length-1;s++){
+    var a0=pr[s][0],r0=pr[s][1],a1=pr[s+1][0],r1=pr[s+1][1],da=a1-a0,dr=r1-r0,h=Math.hypot(da,dr);
+    if(h<1e-4)continue;
+    var na=-dr/h,nr=da/h,b=this.v.length/6;
+    for(var k=0;k<=sg;k++){
+      var ang=g0+(g1-g0)*k/sg,ca=Math.cos(ang),sa=Math.sin(ang);
+      var n=an(ax,na,ca*nr,sa*nr),p0=ap(ax,a0,ca*r0,sa*r0,cx,cy,cz),p1=ap(ax,a1,ca*r1,sa*r1,cx,cy,cz);
+      this.av(p0[0],p0[1],p0[2],n[0],n[1],n[2]);this.av(p1[0],p1[1],p1[2],n[0],n[1],n[2]);
+    }
+    for(var k2=0;k2<sg;k2++){var j=b+k2*2;this.i.push(j,j+1,j+3,j,j+3,j+2);}
+  }
+  if(!full&&cut){
+    var c0=Math.cos(g0),s0=Math.sin(g0),c1=Math.cos(g1),s1=Math.sin(g1);
+    for(var s2=0;s2<pr.length-1;s2++){
+      var pa0=pr[s2][0],pr0=pr[s2][1],pa1=pr[s2+1][0],pr1=pr[s2+1][1];
+      if(pr0<1&&pr1<1)continue;
+      var i0=Math.max(0,pr0-5),i1=Math.max(0,pr1-5);
+      cut.fq(ap(ax,pa0,c0*i0,s0*i0,cx,cy,cz),ap(ax,pa1,c0*i1,s0*i1,cx,cy,cz),ap(ax,pa1,c0*pr1,s0*pr1,cx,cy,cz),ap(ax,pa0,c0*pr0,s0*pr0,cx,cy,cz));
+      cut.fq(ap(ax,pa0,c1*pr0,s1*pr0,cx,cy,cz),ap(ax,pa1,c1*pr1,s1*pr1,cx,cy,cz),ap(ax,pa1,c1*i1,s1*i1,cx,cy,cz),ap(ax,pa0,c1*i0,s1*i0,cx,cy,cz));
+    }
+  }
+};
+MB.prototype.extrude=function(pts,a0,a1,ax){
+  var n=pts.length,mu=0,mv=0,k;
+  for(k=0;k<n;k++){mu+=pts[k][0];mv+=pts[k][1];} mu/=n;mv/=n;
+  var pc0=ap(ax,a0,mu,mv,0,0,0),pc1=ap(ax,a1,mu,mv,0,0,0);
+  for(k=0;k<n;k++){
+    var p=pts[k],q=pts[(k+1)%n];
+    var p0=ap(ax,a0,p[0],p[1],0,0,0),q0=ap(ax,a0,q[0],q[1],0,0,0);
+    var p1=ap(ax,a1,p[0],p[1],0,0,0),q1=ap(ax,a1,q[0],q[1],0,0,0);
+    this.fq(p0,p1,q1,q0); this.ft(pc0,p0,q0); this.ft(pc1,q1,p1);
+  }
+};
+MB.prototype.gearX=function(x0,x1,rR,rO,teeth,bore){
+  var xm=(x0+x1)*0.5,hw=(x1-x0)*0.24,st=2*Math.PI/teeth,rIn=Math.max(bore+9,rR-11);
+  for(var t=0;t<teeth;t++){
+    var b=t*st,a0=b-st*0.28,a1=b-st*0.14,a2=b+st*0.14,a3=b+st*0.28,a4=b+st*0.72;
+    var pts=[[Math.cos(a0)*rR,Math.sin(a0)*rR],[Math.cos(a1)*rO,Math.sin(a1)*rO],[Math.cos(a2)*rO,Math.sin(a2)*rO],[Math.cos(a3)*rR,Math.sin(a3)*rR]];
+    for(var j=0;j<3;j++) this.fq([x0,pts[j][0],pts[j][1]],[x1,pts[j][0],pts[j][1]],[x1,pts[j+1][0],pts[j+1][1]],[x0,pts[j+1][0],pts[j+1][1]]);
+    this.fq([x0,pts[0][0],pts[0][1]],[x0,pts[3][0],pts[3][1]],[x0,pts[2][0],pts[2][1]],[x0,pts[1][0],pts[1][1]]);
+    this.fq([x1,pts[0][0],pts[0][1]],[x1,pts[1][0],pts[1][1]],[x1,pts[2][0],pts[2][1]],[x1,pts[3][0],pts[3][1]]);
+    this.fq([x0,Math.cos(a3)*rR,Math.sin(a3)*rR],[x1,Math.cos(a3)*rR,Math.sin(a3)*rR],[x1,Math.cos(a4)*rR,Math.sin(a4)*rR],[x0,Math.cos(a4)*rR,Math.sin(a4)*rR]);
+  }
+  this.shell(x0,x1,rIn,rR+0.3,0,2*Math.PI,teeth*2,'x');
+  if(rIn>bore+8) this.shell(xm-hw,xm+hw,bore+6,rIn+0.5,0,2*Math.PI,24,'x');
+  this.shell(x0-4,x1+4,bore,bore+8,0,2*Math.PI,22,'x');
+};
+MB.prototype.helixY=function(y0,y1,rC,rW,turns,spt,ws){
+  var tot=Math.round(turns*spt),rings=[],dy=(y1-y0)/(turns*2*Math.PI);
+  for(var s=0;s<=tot;s++){
+    var t=s/tot,a=t*turns*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);
+    var cx=ca*rC,cy=y0+t*(y1-y0),cz=sa*rC;
+    var tx=-sa*rC,ty=dy,tz=ca*rC,tl=Math.hypot(tx,ty,tz)||1; tx/=tl;ty/=tl;tz/=tl;
+    var bx=ty*sa,by=tz*ca-tx*sa,bz=-ty*ca,bl=Math.hypot(bx,by,bz)||1; bx/=bl;by/=bl;bz/=bl;
+    var nx=by*tz-bz*ty,ny=bz*tx-bx*tz,nz=bx*ty-by*tx,ring=[];
+    for(var k=0;k<=ws;k++){
+      var wa=k/ws*2*Math.PI,wc=Math.cos(wa),wsi=Math.sin(wa);
+      var wnx=nx*wc+bx*wsi,wny=ny*wc+by*wsi,wnz=nz*wc+bz*wsi;
+      ring.push(this.av(cx+wnx*rW,cy+wny*rW,cz+wnz*rW,wnx,wny,wnz));
+    }
+    rings.push(ring);
+  }
+  for(var s2=0;s2<tot;s2++) for(var k2=0;k2<ws;k2++)
+    this.i.push(rings[s2][k2],rings[s2+1][k2],rings[s2+1][k2+1],rings[s2][k2],rings[s2+1][k2+1],rings[s2][k2+1]);
+};
+MB.prototype.tube=function(pts,r,rs){
+  var rings=[],pU=null;
+  for(var s=0;s<pts.length;s++){
+    var p=pts[s],p0=pts[Math.max(0,s-1)],p1=pts[Math.min(pts.length-1,s+1)];
+    var tx=p1[0]-p0[0],ty=p1[1]-p0[1],tz=p1[2]-p0[2],tl=Math.hypot(tx,ty,tz)||1; tx/=tl;ty/=tl;tz/=tl;
+    var ux,uy,uz;
+    if(!pU){
+      var rx=Math.abs(ty)<0.9?0:1,ry=Math.abs(ty)<0.9?1:0;
+      ux=-tz*ry;uy=tz*rx;uz=tx*ry-ty*rx;
+    } else {
+      var d=pU[0]*tx+pU[1]*ty+pU[2]*tz; ux=pU[0]-d*tx;uy=pU[1]-d*ty;uz=pU[2]-d*tz;
+    }
+    var ul=Math.hypot(ux,uy,uz)||1; ux/=ul;uy/=ul;uz/=ul; pU=[ux,uy,uz];
+    var vx=ty*uz-tz*uy,vy=tz*ux-tx*uz,vz=tx*uy-ty*ux,ring=[];
+    for(var k=0;k<=rs;k++){
+      var a=k/rs*2*Math.PI,ca=Math.cos(a),sa=Math.sin(a);
+      var nx=ux*ca+vx*sa,ny=uy*ca+vy*sa,nz=uz*ca+vz*sa;
+      ring.push(this.av(p[0]+nx*r,p[1]+ny*r,p[2]+nz*r,nx,ny,nz));
+    }
+    rings.push(ring);
+  }
+  for(var s2=0;s2<pts.length-1;s2++) for(var k2=0;k2<rs;k2++)
+    this.i.push(rings[s2][k2],rings[s2+1][k2],rings[s2+1][k2+1],rings[s2][k2],rings[s2+1][k2+1],rings[s2][k2+1]);
+};
+MB.prototype.bladeY=function(r0,r1,steps){
+  var rings=[],ps=10;
+  for(var s=0;s<=steps;s++){
+    var t=s/steps,r=r0+(r1-r0)*t;
+    var ch=t<0.14?(18+t/0.14*26):(46*Math.pow(Math.sin(Math.min(1,(t-0.05)/0.98)*Math.PI*0.88),0.52)+8*(1-t));
+    var th=ch*(t<0.15?0.5-t*1.8:(0.19*(1-t*0.62)+0.05));
+    var pt=(44-28*t)*DEG,cp=Math.cos(pt),sp=Math.sin(pt),ring=[];
+    for(var k=0;k<=ps;k++){
+      var u=k/ps*2*Math.PI,lx=Math.cos(u)*ch*0.5,lz=Math.sin(u)*th*0.5;
+      var rx=lx*sp+lz*cp,rz=lx*cp-lz*sp;
+      var nx0=Math.cos(u)/Math.max(2,ch*0.5),nz0=Math.sin(u)/Math.max(1,th*0.5);
+      var nrx=nx0*sp+nz0*cp,nrz=nx0*cp-nz0*sp,nl=Math.hypot(nrx,nrz)||1;
+      ring.push(this.av(rx,r,rz,nrx/nl,0.05,nrz/nl));
+    }
+    rings.push(ring);
+  }
+  for(var s2=0;s2<steps;s2++) for(var k2=0;k2<ps;k2++)
+    this.i.push(rings[s2][k2],rings[s2+1][k2],rings[s2+1][k2+1],rings[s2][k2],rings[s2+1][k2+1],rings[s2][k2+1]);
+  var tc=this.av(0,r1+2,0,0,1,0),lr=rings[steps];
+  for(var k3=0;k3<ps;k3++) this.i.push(tc,lr[k3],lr[k3+1]);
+};
+MB.prototype.up=function(){
+  if(!this.i.length) return null;
+  var vb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,vb);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);
+  var ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(this.i),gl.STATIC_DRAW);
+  return {vb:vb,ib:ib,count:this.i.length};
+};
+function mergeT(dst,src,m){
+  var nm=m3Norm(new Float32Array(9),m),base=dst.v.length/6,sv=src.v,si=src.i;
+  for(var k=0;k<sv.length;k+=6){
+    var x=sv[k],y=sv[k+1],z=sv[k+2],nx=sv[k+3],ny=sv[k+4],nz=sv[k+5];
+    var wnx=nm[0]*nx+nm[3]*ny+nm[6]*nz,wny=nm[1]*nx+nm[4]*ny+nm[7]*nz,wnz=nm[2]*nx+nm[5]*ny+nm[8]*nz,l=Math.hypot(wnx,wny,wnz)||1;
+    dst.v.push(m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14],wnx/l,wny/l,wnz/l);
+  }
+  for(var j=0;j<si.length;j++) dst.i.push(base+si[j]);
+}
+
+// 5. MATERIALI (tarati per alto contrasto su ACES Filmic) E GEOMETRIA 3D
+var MAT={
+  castAl:{c:[0.50,0.56,0.63],m:0.62,r:0.42,a:1},
+  darkAl:{c:[0.30,0.36,0.43],m:0.56,r:0.46,a:1},
+  cutRed:{c:[0.88,0.18,0.13],m:0.14,r:0.42,a:1,cut:1},
+  cutSt:{c:[0.90,0.93,0.97],m:0.88,r:0.16,a:1,cut:1},
+  steel:{c:[0.84,0.88,0.93],m:0.90,r:0.16,a:1},
+  forged:{c:[0.39,0.46,0.54],m:0.80,r:0.30,a:1},
+  rodM:{c:[0.70,0.75,0.82],m:0.84,r:0.24,a:1},
+  rodB:{c:[0.80,0.85,0.91],m:0.86,r:0.22,a:1},
+  bronze:{c:[0.82,0.59,0.26],m:0.86,r:0.26,a:1},
+  pist:{c:[0.90,0.93,0.96],m:0.82,r:0.21,a:1},
+  ring:{c:[0.19,0.22,0.27],m:0.70,r:0.34,a:1},
+  cam:{c:[0.76,0.57,0.34],m:0.78,r:0.28,a:1},
+  valIn:{c:[0.30,0.80,0.99],m:0.74,r:0.22,a:1},
+  valEx:{c:[0.96,0.45,0.42],m:0.74,r:0.24,a:1},
+  spr:{c:[0.62,0.68,0.75],m:0.82,r:0.28,a:1},
+  coolW:{c:[0.12,0.74,1.00],m:0.10,r:0.14,a:0.30},
+  coolP:{c:[0.16,0.65,0.90],m:0.65,r:0.28,a:1},
+  radC:{c:[0.54,0.38,0.24],m:0.68,r:0.46,a:1},
+  radH:{c:[0.37,0.45,0.53],m:0.62,r:0.38,a:1},
+  imp:{c:[0.87,0.92,0.96],m:0.88,r:0.18,a:1},
+  duct:{c:[0.30,0.76,0.88],m:0.66,r:0.28,a:1},
+  exh:{c:[0.48,0.36,0.29],m:0.74,r:0.40,a:1},
+  prop:{c:[0.24,0.33,0.28],m:0.22,r:0.40,a:1},
+  spin:{c:[0.24,0.29,0.35],m:0.52,r:0.32,a:1},
+  mw:{c:[0.91,0.24,0.49],m:0.52,r:0.30,a:1},
+  spk:{c:[0.88,0.90,0.92],m:0.25,r:0.26,a:1}
+};
+
+var M={};
+(function buildAll(){
+  var i,k,x,t;
+  // Albero motore
+  var cs=new MB(), cf=new MB();
+  for(i=0;i<=6;i++){x=(i-3)*SPACING; cs.cyl(x-25,x+25,44,44,22,'x',0,0,0,1,1);}
+  cs.cyl(-676,-558,30,30,18,'x',0,0,0,1,0);
+  cs.cyl(558,635,28,28,18,'x',0,0,0,0,1);
+  var wp=[[-46,38],[-32,54],[32,54],[46,38],[108,42],[116,0],[108,-42],[46,-38],[-22,-46],[-110,-28],[-118,0],[-110,28]];
+  for(i=0;i<6;i++){
+    x=(i-2.5)*SPACING; var psi=PHASES[i]*DEG;
+    cs.cyl(x-32,x+32,33,33,20,'x',0,-R*Math.cos(psi),R*Math.sin(psi),1,1);
+    t=new MB(); t.extrude(wp,-54,-32,'x'); t.extrude(wp,32,54,'x');
+    t.shell(-56,-30,48,114,-0.68,0.68,8,'x'); t.shell(30,56,48,114,-0.68,0.68,8,'x');
+    mergeT(cf,t,m4TRX(new Float32Array(16),x,0,0,-psi));
+  }
+  M.crankSteel=cs.up(); M.crankForged=cf.up();
+
+  // Bielle: madre a forcella + secondaria
+  function mkRod(fork){
+    var b=new MB(), bz=new MB();
+    if(fork){
+      b.shell(-29,-13,36,47,0,2*Math.PI,22,'x'); b.shell(13,29,36,47,0,2*Math.PI,22,'x');
+      bz.shell(-30,-12,33.2,36.2,0,2*Math.PI,20,'x'); bz.shell(12,30,33.2,36.2,0,2*Math.PI,20,'x');
+      b.box(-27,-15,-24,24,45,56); b.box(-27,-15,-24,24,-56,-45);
+      b.box(15,27,-24,24,45,56); b.box(15,27,-24,24,-56,-45);
+      [-1,1].forEach(function(s){
+        var xA=s*21,xB=s*7;
+        b.fq([xA-6,40,-13],[xA+6,40,-13],[xB+5,92,-11],[xB-5,92,-11]);
+        b.fq([xA+6,40,13],[xA-6,40,13],[xB-5,92,11],[xB+5,92,11]);
+        b.fq([xA+6,40,-13],[xA+6,40,13],[xB+5,92,11],[xB+5,92,-11]);
+        b.fq([xA-6,40,13],[xA-6,40,-13],[xB-5,92,-11],[xB-5,92,11]);
+      });
+    } else {
+      b.shell(-10.5,10.5,36,48,0,2*Math.PI,22,'x'); bz.shell(-11.2,11.2,33.2,36.2,0,2*Math.PI,20,'x');
+      b.box(-9.5,9.5,-22,22,46,56); b.box(-9.5,9.5,-22,22,-56,-46); b.box(-9.5,9.5,42,92,-13,13);
+    }
+    b.box(-10,10,84,ROD-22,-13,-8.5); b.box(-10,10,84,ROD-22,8.5,13); b.box(-4.2,4.2,84,ROD-22,-9,9);
+    b.shell(-18,18,18.5,26,0,2*Math.PI,18,'x',0,ROD,0); bz.shell(-19,19,15.8,18.8,0,2*Math.PI,18,'x',0,ROD,0);
+    return {body:b.up(),bronze:bz.up()};
+  }
+  M.rodM=mkRod(true); M.rodB=mkRod(false);
+
+  // Pistone a 5 fasce + spinotto + banda fase
+  var pb=new MB(), pr=new MB(), pp=new MB(), pband=new MB();
+  pb.lathe([[-34,61],[-34,69.2],[-18,69.2],[-16,68.5],[13,68.5],[15,69.5],
+    [16.5,69.5],[16.5,65.8],[19.2,65.8],[19.2,69.5],[22,69.5],[22,65.8],[24.6,65.8],[24.6,69.5],
+    [28,69.5],[28,65.8],[30.4,65.8],[30.4,69.5],[33.4,69.5],[33.4,65.8],[35.8,65.8],[35.8,69.5],
+    [38.8,69.5],[38.8,65.8],[41.2,65.8],[41.2,69.5],[45,69.5],[46,67],[46,52],[42.5,42],[42.5,0]],24,'y');
+  [17.8,23.3,29.2,34.6,40].forEach(function(ry){pr.shell(ry-1,ry+1,66.2,70.1,0,2*Math.PI,24,'y');});
+  pp.shell(-63,63,9.5,15.6,0,2*Math.PI,16,'x');
+  pband.cyl(-34.2,-26.5,69.8,69.8,24,'y',0,0,0,0,0);
+  M.pistBody=pb.up(); M.pistRings=pr.up(); M.pistPin=pp.up(); M.pistBand=pband.up();
+
+  // Gas camera combustione + sfera scintilla
+  var gm=new MB(); gm.cyl(0,1,67.5,67.5,20,'y',0,0,0,1,1); M.gas=gm.up();
+  var sm=new MB(), spf=[];
+  for(k=0;k<=8;k++){var sa=-Math.PI/2+k/8*Math.PI;spf.push([Math.sin(sa)*12,Math.cos(sa)*12]);}
+  sm.lathe(spf,12,'y'); M.spark=sm.up();
+
+  // Valvole, molle, bilancieri
+  function mkVal(hr){var v=new MB();v.lathe([[-1,0],[-1,hr],[3,hr],[7.5,hr*0.62],[14,5.2],[58,5.2],[58,0]],16,'y');v.cyl(51,55,11.5,11.5,14,'y',0,0,0,1,1);return v.up();}
+  M.valIn=mkVal(15.5); M.valEx=mkVal(19.5);
+  var sprM=new MB(); sprM.helixY(0,1,11.5,2.0,4.5,8,5); M.spring=sprM.up();
+  var rk=new MB(); rk.box(-4.5,4.5,-5.5,5.5,-24,24); rk.cyl(-6,6,8,8,10,'x',0,0,0,1,1); M.rocker=rk.up();
+
+  // Alberi a camme
+  function mkCam(bank){
+    var cb=new MB(); cb.cyl(-535,535,11.5,11.5,14,'x',0,0,0,1,1);
+    var lp=[]; for(k=0;k<16;k++){var a=k/16*2*Math.PI,rr=14.5+Math.pow(Math.max(0,Math.cos(a)),2.4)*12.5;lp.push([-Math.cos(a)*rr,Math.sin(a)*rr]);}
+    cylinders.filter(function(c){return c.bank===bank;}).forEach(function(cy){
+      var pE=-(cy.fire+270)*0.5*DEG, tE=new MB(); tE.extrude(lp,-5.5,5.5,'x');
+      mergeT(cb,tE,m4TRX(new Float32Array(16),cy.x,0,0,pE));
+      var pI=-(cy.fire+450)*0.5*DEG, tI=new MB(); tI.extrude(lp,-27.5,-18.5,'x'); tI.extrude(lp,18.5,27.5,'x');
+      mergeT(cb,tI,m4TRX(new Float32Array(16),cy.x,0,0,pI));
+    });
+    cb.cyl(522,542,26,26,18,'x',0,0,0,1,1);
+    return cb.up();
+  }
+  M.camR=mkCam('R'); M.camL=mkCam('L');
+
+  // Carter superiore
+  var cB=new MB(), cC=new MB(), cX=new MB();
+  for(i=0;i<=6;i++){x=(i-3)*SPACING; cB.shell(x-16,x+16,46,134,-0.35,Math.PI+0.35,14,'x'); cB.box(x-16,x+16,-68,-42,-74,74);}
+  cB.shell(-575,575,128,146,-1.85,0.18,18,'x',0,0,0,cX);
+  cB.shell(-575,-558,46,146,-1.85,0.18,18,'x',0,0,0,cX);
+  cB.shell(558,575,46,146,-1.85,0.18,18,'x',0,0,0,cX);
+  for(i=-500;i<=500;i+=125) cB.shell(i-6,i+6,145,158,-1.55,0.16,10,'x',0,0,0,cX);
+  cB.box(-545,545,140,162,-72,18); cX.fq([-545,140,18],[545,140,18],[545,162,18],[-545,162,18]);
+  cC.shell(-575,575,128,146,0.18,1.85,16,'x');
+  cC.shell(-575,-558,46,146,0.18,1.85,16,'x');
+  cC.shell(558,575,46,146,0.18,1.85,16,'x');
+  cC.box(-545,545,140,162,18,72);
+  for(i=-500;i<=500;i+=125) cC.shell(i-6,i+6,145,158,0.18,1.55,8,'x');
+  M.carterB=cB.up(); M.carterC=cC.up(); M.carterX=cX.up();
+
+  // Bancate, canne, teste, raffreddamento
+  var bB=new MB(),bC=new MB(),bX=new MB(),lB=new MB(),lC=new MB(),lX=new MB(),hB=new MB(),hC=new MB(),hX=new MB();
+  var wB=new MB(),wC=new MB(),wR=new MB(),spB=new MB();
+  cylinders.forEach(function(cy){
+    var bm=m4TRX(new Float32Array(16),cy.x,0,0,Math.PI-cy.beta), isCut=(cy.bank==='R')||(cy.bank==='L'&&cy.i===0);
+    var a0,a1,d0,d1;
+    if(cy.bank==='R'){a0=-0.15;a1=Math.PI+0.15;d0=-Math.PI+0.15;d1=-0.15;}
+    else{a0=-Math.PI*0.45;a1=Math.PI*0.62;d0=Math.PI*0.62;d1=Math.PI*1.55;}
+    var t1=new MB(),t2=new MB(),t3=new MB();
+    if(isCut){t1.shell(DECK,HEAD+4,BORE_R,LINER_OUT,a0,a1,16,'y',0,0,0,t3);t2.shell(DECK,HEAD+4,BORE_R,LINER_OUT,d0,d1,12,'y');}
+    else t1.shell(DECK,HEAD+4,BORE_R,LINER_OUT,0,2*Math.PI,18,'y');
+    mergeT(lB,t1,bm); mergeT(lC,t2,bm); mergeT(lX,t3,bm);
+
+    t1=new MB(); t2=new MB();
+    if(isCut){t1.shell(DECK+8,HEAD-4,LINER_OUT+0.6,JACKET_OUT-0.5,a0,a1,14,'y');t2.shell(DECK+8,HEAD-4,LINER_OUT+0.6,JACKET_OUT-0.5,d0,d1,10,'y');}
+    else t1.shell(DECK+8,HEAD-4,LINER_OUT+0.6,JACKET_OUT-0.5,0,2*Math.PI,16,'y');
+    mergeT(wB,t1,bm); mergeT(wC,t2,bm);
+
+    t1=new MB(); t2=new MB(); t3=new MB();
+    if(isCut){t1.shell(DECK-4,HEAD+8,JACKET_OUT,JACKET_OUT+9.5,a0,a1,14,'y',0,0,0,t3);t2.shell(DECK-4,HEAD+8,JACKET_OUT,JACKET_OUT+9.5,d0,d1,12,'y');}
+    else t1.shell(DECK-4,HEAD+8,JACKET_OUT,JACKET_OUT+9.5,0,2*Math.PI,16,'y');
+    mergeT(bB,t1,bm); mergeT(bC,t2,bm); mergeT(bX,t3,bm);
+
+    t1=new MB(); t2=new MB(); t3=new MB();
+    if(cy.bank==='R'){t1.shell(HEAD,HEAD+28,30,JACKET_OUT+11,-0.15,Math.PI+0.15,14,'y',0,0,0,t3);t2.shell(HEAD,HEAD+28,30,JACKET_OUT+11,-Math.PI+0.15,-0.15,12,'y');}
+    else t1.shell(HEAD,HEAD+28,28,JACKET_OUT+11,0,2*Math.PI,16,'y');
+    mergeT(hB,t1,bm); mergeT(hC,t2,bm); mergeT(hX,t3,bm);
+
+    t1=new MB(); t1.cyl(HEAD-2,HEAD+30,5.5,5.5,8,'y',36,0,cy.sg*24,1,1); mergeT(spB,t1,bm);
+  });
+  ['R','L'].forEach(function(bank){
+    var sg=bank==='R'?1:-1, bm=m4TRX(new Float32Array(16),0,0,0,Math.PI-sg*HB);
+    var vc=new MB(); vc.box(-555,555,HEAD+80,HEAD+96,-74,74); vc.box(-555,555,HEAD+26,HEAD+82,sg*62,sg*74);
+    vc.box(-555,555,HEAD+26,HEAD+82,-74,-62);
+    mergeT(bank==='L'?hB:hC,vc,bm);
+    var cr=new MB(), zp=-sg*(JACKET_OUT+18);
+    cr.cyl(-545,520,14,14,12,'x',0,(DECK+HEAD)*0.48,zp,1,1);
+    for(i=0;i<6;i++) cr.cyl(zp,-sg*(JACKET_OUT-2),8.5,8.5,8,'z',(i-2.5)*SPACING,(DECK+HEAD)*0.48,0,0,0);
+    mergeT(wR,cr,bm);
+  });
+  [1,-1].forEach(function(sg){
+    var py0=-Math.cos(HB)*(DECK+HEAD)*0.48+0.5*(JACKET_OUT+18);
+    var pz0=sg*Math.sin(HB)*(DECK+HEAD)*0.48+sg*Math.cos(HB)*(JACKET_OUT+18);
+    wR.tube([[-540,py0,pz0],[-615,py0+35,pz0*0.92],[-685,-136+(py0+136)*0.65,sg*192],[-735,-136+(py0+136)*0.55,sg*198]],13,9);
+  });
+  M.blkB=bB.up();M.blkC=bC.up();M.blkX=bX.up(); M.linB=lB.up();M.linC=lC.up();M.linX=lX.up();
+  M.hdB=hB.up();M.hdC=hC.up();M.hdX=hX.up(); M.coolB=wB.up();M.coolC=wC.up();M.coolR=wR.up(); M.spB=spB.up();
+
+  // Riduttore 15/36 = 2,4:1 + scatola + elica VS 111
+  var gp=new MB(); gp.gearX(-678,-632,34.5,45.2,15,22); M.gearPin=gp.up();
+  var gd=new MB(); gd.gearX(-678,-632,90.5,101.2,36,26); gd.shell(-915,-625,14,26,0,2*Math.PI,18,'x'); M.gearDrv=gd.up();
+  var rB=new MB(),rC=new MB(),rX=new MB();
+  rB.shell(-705,-574,114,128,-2.85,0.25,22,'x',0,-72,0,rX); rC.shell(-705,-574,114,128,0.25,2*Math.PI-2.85,18,'x',0,-72,0);
+  rB.shell(-835,-705,44,58,-2.6,0.35,16,'x',0,-136,0,rX); rC.shell(-835,-705,44,58,0.35,2*Math.PI-2.6,14,'x',0,-136,0);
+  rB.shell(-714,-702,56,128,-2.85,0.25,18,'x',0,-72,0,rX); rC.shell(-714,-702,56,128,0.25,2*Math.PI-2.85,16,'x',0,-72,0);
+  M.redB=rB.up();M.redC=rC.up();M.redX=rX.up();
+
+  var pBl=new MB(),pHub=new MB(),pSB=new MB(),pSC=new MB(),pSX=new MB();
+  pHub.cyl(-928,-860,44,48,20,'x',0,0,0,1,1);
+  for(k=0;k<3;k++){
+    var bm2=m4TRX(new Float32Array(16),-892,0,0,k*2*Math.PI/3);
+    t=new MB(); t.bladeY(44,335,12); mergeT(pBl,t,bm2);
+    t=new MB(); t.cyl(36,62,22,18,12,'y',0,0,0,1,1); mergeT(pHub,t,bm2);
+  }
+  var spf2=[[-842,112],[-858,114],[-890,108],[-930,92],[-968,70],[-1002,42],[-1024,18],[-1035,0]];
+  pSB.lathe(spf2,20,'x',0,0,0,-2.55,0.45,pSX); pSC.lathe(spf2,16,'x',0,0,0,0.45,2*Math.PI-2.55);
+  M.propBl=pBl.up();M.propHub=pHub.up();M.propSB=pSB.up();M.propSC=pSC.up();M.propSX=pSX.up();
+  var blr=new MB(); blr.shell(-896,-888,65,332,0,2*Math.PI,32,'x'); M.propBlur=blr.up();
+
+  // Radiatore anulare frontale (Ringkühler)
+  var rcB=new MB(),rcC=new MB(),rcX=new MB(),rMB=new MB(),rMC=new MB();
+  var rA0=-Math.PI+0.1,rA1=0.2,rC0=0.2,rC1=Math.PI+0.1;
+  rcB.shell(-822,-714,244,260,rA0,rA1,24,'x',0,-136,0,rcX); rcB.shell(-822,-714,152,162,rA0,rA1,20,'x',0,-136,0,rcX);
+  rcC.shell(-822,-714,244,260,rC0,rC1,18,'x',0,-136,0); rcC.shell(-822,-714,152,162,rC0,rC1,16,'x',0,-136,0);
+  rMB.shell(-812,-726,162,244,rA0,rA1,24,'x',0,-136,0,rcX); rMC.shell(-812,-726,162,244,rC0,rC1,18,'x',0,-136,0);
+  for(k=0;k<16;k++){var fa=-Math.PI+k/16*2*Math.PI;(fa>=rA0&&fa<=rA1?rcB:rcC).shell(-714,-678,250,258,fa,fa+0.3,2,'x',0,-136,0);}
+  M.radHB=rcB.up();M.radHC=rcC.up();M.radX=rcX.up();M.radMB=rMB.up();M.radMC=rMC.up();
+
+  // Compressore centrifugo posteriore (voluta + Dralldrossel + girante 12 pale + condotti)
+  var sB=new MB(),sC=new MB(),sX=new MB(),sI=new MB(),sD=new MB();
+  sB.shell(575,648,62,82,-2.5,0.35,18,'x',0,0,0,sX); sC.shell(575,648,62,82,0.35,2*Math.PI-2.5,14,'x',0,0,0);
+  var vs=28;
+  for(k=0;k<vs;k++){
+    var t0=k/vs,t1=(k+1)/vs,va0=-Math.PI+t0*2*Math.PI,va1=-Math.PI+t1*2*Math.PI;
+    var rI0=128+t0*28,rO0=rI0+18,rI1=128+t1*28,rO1=rI1+18;
+    var c0=Math.cos(va0),s0=Math.sin(va0),c1=Math.cos(va1),sn1=Math.sin(va1);
+    var dst=(va0>0.15&&va0<2.25)?sC:sB;
+    dst.fq([652,c0*rO0,s0*rO0],[742,c0*rO0,s0*rO0],[742,c1*rO1,sn1*rO1],[652,c1*rO1,sn1*rO1]);
+    dst.fq([652,c0*rI0,s0*rI0],[652,c1*rI1,sn1*rI1],[742,c1*rI1,sn1*rI1],[742,c0*rI0,s0*rI0]);
+    dst.fq([652,c0*52,s0*52],[652,c1*52,sn1*52],[652,c1*rO1,sn1*rO1],[652,c0*rO0,s0*rO0]);
+    dst.fq([742,c0*rO0,s0*rO0],[742,c1*rO1,sn1*rO1],[742,c1*68,sn1*68],[742,c0*68,s0*68]);
+    if(k===15){sX.fq([652,c0*rI0,s0*rI0],[742,c0*rI0,s0*rI0],[742,c0*rO0,s0*rO0],[652,c0*rO0,s0*rO0]);}
+    if(k===24){sX.fq([652,c1*rO1,sn1*rO1],[742,c1*rO1,sn1*rO1],[742,c1*rI1,sn1*rI1],[652,c1*rI1,sn1*rI1]);}
+  }
+  sB.shell(740,795,58,70,-2.5,0.4,16,'x',0,0,0,sX); sC.shell(740,795,58,70,0.4,2*Math.PI-2.5,14,'x',0,0,0);
+  for(k=0;k<8;k++){t=new MB();t.box(748,774,18,57,-2.5,2.5);mergeT(sB,t,m4TRX(new Float32Array(16),0,0,0,k*Math.PI/4));}
+  // Girante a 12 palette curve
+  sI.lathe([[658,0],[658,124],[668,124],[674,95],[694,54],[728,28],[740,14],[740,0]],22,'x');
+  for(k=0;k<12;k++){
+    var v2=new MB(),p0=[664,22,0],p1=[726,28,8],p2=[704,78,18],p3=[664,122,24],tv=3.2;
+    v2.fq([p0[0],p0[1],p0[2]-tv],[p1[0],p1[1],p1[2]-tv],[p2[0],p2[1],p2[2]-tv],[p3[0],p3[1],p3[2]-tv]);
+    v2.fq([p3[0],p3[1],p3[2]+tv],[p2[0],p2[1],p2[2]+tv],[p1[0],p1[1],p1[2]+tv],[p0[0],p0[1],p0[2]+tv]);
+    v2.fq([p1[0],p1[1],p1[2]-tv],[p1[0],p1[1],p1[2]+tv],[p2[0],p2[1],p2[2]+tv],[p2[0],p2[1],p2[2]-tv]);
+    v2.fq([p2[0],p2[1],p2[2]-tv],[p2[0],p2[1],p2[2]+tv],[p3[0],p3[1],p3[2]+tv],[p3[0],p3[1],p3[2]-tv]);
+    mergeT(sI,v2,m4TRX(new Float32Array(16),0,0,0,k*2*Math.PI/12));
+  }
+  // Condotti aria compressa verso i collettori nella V
+  sD.tube([[695,-145,0],[695,-208,0],[560,-232,0],[460,-238,0]],24,12);
+  sD.tube([[695,148,0],[695,212,0],[520,212,0],[460,180,0]],16,10);
+  M.scB=sB.up();M.scC=sC.up();M.scX=sX.up();M.scImp=sI.up();M.scDuct=sD.up();
+
+  // Collettori di aspirazione nella V + pompa iniezione diretta + 12 scarichi singoli
+  var inM=new MB(),injM=new MB(),exM=[];
+  inM.cyl(-485,485,22,22,12,'x',0,-252,44,1,1);
+  inM.cyl(-485,485,22,22,12,'x',0,-252,-44,1,1);
+  injM.box(-415,415,-342,-298,-26,26);
+  for(i=0;i<6;i++){
+    x=(i-2.5)*SPACING;
+    inM.tube([[x,-252,44],[x,-306,82],[x,-344,116]],12,8);
+    inM.tube([[x,-252,-44],[x,-306,-82],[x,-344,-116]],12,8);
+    injM.cyl(x-5,x+5,-298,-268,8,'y',0,0,0,0,0);
+  }
+  cylinders.forEach(function(cy){
+    var em=new MB(), sg=cy.sg;
+    var y0=-Math.cos(HB)*415+0.5*88, z0=sg*Math.sin(HB)*415+sg*Math.cos(HB)*88;
+    em.tube([[cy.x,y0,z0],[cy.x+16,y0-8,z0+sg*58],[cy.x+44,y0-18,z0+sg*98]],17,10);
+    exM.push(em.up());
+  });
+  M.intake=inM.up(); M.injPump=injM.up(); M.exhausts=exM;
+
+  // MW-50: serbatoio posteriore + tubazione + ugello + nebbia
+  var mwB=new MB(), mwM=new MB();
+  mwB.box(715,825,112,212,68,172);
+  mwB.tube([[770,112,120],[770,68,108],[770,22,74],[766,0,28]],8,8);
+  for(k=0;k<10;k++){
+    var rP=8+k*3.8, xP=765-k*11;
+    mwM.cyl(xP-3,xP+3,rP,rP*0.8,10,'x',0,(k%3-1)*7,(k%2-0.5)*9,0,0);
+  }
+  M.mwBody=mwB.up(); M.mwMist=mwM.up();
+})();
+
+// 6. HELPERS RENDERING & PICKING
+var tmpM=new Float32Array(16), tmpN=new Float32Array(9), vpM=new Float32Array(16), vM=new Float32Array(16), pM=new Float32Array(16);
+var camPos=[0,0,0], W=800, H=500, dpr=1, timeS=0, avgDt=1/60;
+var curClipOn=0, curClipX=-1000;
+
+function drawMesh(mesh,mat,model,gid,em,alpOvr,clipOvr){
+  if(!mesh) return;
+  var alp=alpOvr!==undefined?alpOvr:mat.a;
+  var cOn=clipOvr!==undefined?clipOvr:curClipOn;
+  gl.uniformMatrix4fv(U.uModel,false,model);
+  gl.uniformMatrix3fv(U.uNMat,false,m3Norm(tmpN,model));
+  gl.uniform3fv(U.uCol,mat.c);
+  gl.uniform3f(U.uEmi,em?em[0]:0,em?em[1]:0,em?em[2]:0);
+  gl.uniform1f(U.uMet,mat.m);
+  gl.uniform1f(U.uRgh,mat.r);
+  gl.uniform1f(U.uAlp,alp);
+  gl.uniform1f(U.uHi,(gid && GROUP_KEYS[gid-1]===state.selected)?1:0);
+  gl.uniform1f(U.uClipOn,cOn);
+  gl.uniform1f(U.uCut,mat.cut||0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vb);
+  gl.vertexAttribPointer(A_POS,3,gl.FLOAT,false,24,0);
+  gl.vertexAttribPointer(A_NOR,3,gl.FLOAT,false,24,12);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);
+  gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
+}
+function drawPick(mesh,model,gid,clipOvr){
+  if(!mesh||!gid) return;
+  gl.uniformMatrix4fv(PU.uModel,false,model);
+  gl.uniform1f(PU.uPid,gid);
+  gl.uniform1f(PU.uClipOn,clipOvr!==undefined?clipOvr:curClipOn);
+  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.vb);
+  gl.vertexAttribPointer(PA_POS,3,gl.FLOAT,false,24,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);
+  gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
+}
+
+var IDM=m4Id();
+function emitScene(isPick){
+  var th=mod(state.spin,720), thRad=th*DEG;
+  var isCut=(state.renderMode==='cutaway'), isFull=(state.renderMode==='full');
+  var showCov=!isCut;
+  var dr=isPick?function(m,mt,md,g,e,a,cl){drawPick(m,md,g,cl);}:drawMesh;
+  var clipH=state.cutSlice>0?1:0;
+  var clipI=isFull?clipH:0;
+  curClipOn=clipH;
+
+  // Aggiorna cinematica 12 cilindri
+  for(var i=0;i<cylinders.length;i++){
+    var cy=cylinders[i], psi=thRad+cy.phase;
+    var pr=R*Math.cos(psi-cy.beta), s=pr+Math.sqrt(ROD*ROD-R*R+pr*pr);
+    var cc=mod(th-cy.fire,720);
+    cy._s=s; cy._c=cc; cy._st=STROKES[strokeOf(cc)];
+    cy._liftE=(cc>=180&&cc<360)?Math.sin(Math.PI*(cc-180)/180):0;
+    cy._liftI=(cc>=360&&cc<540)?Math.sin(Math.PI*(cc-360)/180):0;
+  }
+
+  // 1. Albero motore
+  m4TRX(tmpM,0,0,0,-thRad);
+  dr(M.crankSteel,MAT.steel,tmpM,GROUP_IDS.crank,null,1,clipI);
+  dr(M.crankForged,MAT.forged,tmpM,GROUP_IDS.crank,null,1,clipI);
+
+  // 2. Pistoni, bielle madre/secondaria, gas/scintilla, valvole
+  for(var i2=0;i2<cylinders.length;i2++){
+    var c=cylinders[i2], ps=thRad+c.phase;
+    var py=-R*Math.cos(ps), pz=R*Math.sin(ps);
+    var qy=c.u[1]*c._s, qz=c.u[2]*c._s;
+    var rAng=Math.atan2(qz-pz,qy-py);
+    m4TRX(tmpM,c.x,py,pz,rAng);
+    var rodObj=c.bank==='L'?M.rodM:M.rodB;
+    dr(rodObj.body,c.bank==='L'?MAT.rodM:MAT.rodB,tmpM,GROUP_IDS.pistons,null,1,clipI);
+    dr(rodObj.bronze,MAT.bronze,tmpM,GROUP_IDS.pistons,null,1,clipI);
+
+    // Pistone
+    m4TRX(tmpM,c.x,qy,qz,Math.PI-c.beta);
+    dr(M.pistBody,MAT.pist,tmpM,GROUP_IDS.pistons,null,1,clipI);
+    dr(M.pistRings,MAT.ring,tmpM,GROUP_IDS.pistons,null,1,clipI);
+    dr(M.pistPin,MAT.steel,tmpM,GROUP_IDS.pistons,null,1,clipI);
+    var bandMat={c:c._st.rgb,m:0.25,r:0.4,a:1};
+    dr(M.pistBand,bandMat,tmpM,GROUP_IDS.pistons,[c._st.rgb[0]*0.38,c._st.rgb[1]*0.38,c._st.rgb[2]*0.38],1,clipI);
+
+    // Distribuzione (3 valvole + molle elicoidali + bilancieri)
+    if(state.layers.valvetrain){
+      var zEx=-c.sg*26, zIn=c.sg*22;
+      var lE=c._liftE*14, lI=c._liftI*14;
+      var bm=m4TRX(new Float32Array(16),c.x,0,0,Math.PI-c.beta);
+      var lm=m4TRX(new Float32Array(16),0,HEAD-lE,zEx,0);
+      m4Mul(tmpM,bm,lm);
+      dr(M.valEx,MAT.valEx,tmpM,GROUP_IDS.valvetrain,null,1,clipI);
+      m4TRXS(lm,0,HEAD+22,zEx,0,1,Math.max(10,29-lE),1); m4Mul(tmpM,bm,lm);
+      dr(M.spring,MAT.spr,tmpM,GROUP_IDS.valvetrain,null,1,clipI);
+      m4TRX(lm,0,HEAD+61,zEx*0.55,c.sg*c._liftE*0.24); m4Mul(tmpM,bm,lm);
+      dr(M.rocker,MAT.bronze,tmpM,GROUP_IDS.valvetrain,null,1,clipI);
+
+      [-21,21].forEach(function(dx){
+        m4TRX(lm,dx,HEAD-lI,zIn,0); m4Mul(tmpM,bm,lm);
+        dr(M.valIn,MAT.valIn,tmpM,GROUP_IDS.valvetrain,null,1,clipI);
+        m4TRXS(lm,dx,HEAD+22,zIn,0,1,Math.max(10,29-lI),1); m4Mul(tmpM,bm,lm);
+        dr(M.spring,MAT.spr,tmpM,GROUP_IDS.valvetrain,null,1,clipI);
+        m4TRX(lm,dx,HEAD+61,zIn*0.55,-c.sg*c._liftI*0.24); m4Mul(tmpM,bm,lm);
+        dr(M.rocker,MAT.bronze,tmpM,GROUP_IDS.valvetrain,null,1,clipI);
+      });
+    }
+  }
+
+  // Alberi a camme
+  if(state.layers.valvetrain){
+    ['R','L'].forEach(function(bk){
+      var sg=bk==='R'?1:-1, bm=m4TRX(new Float32Array(16),0,0,0,Math.PI-sg*HB);
+      var cm=m4TRX(new Float32Array(16),0,HEAD+76,0,state.spin*0.5*DEG);
+      m4Mul(tmpM,bm,cm);
+      dr(bk==='R'?M.camR:M.camL,MAT.cam,tmpM,GROUP_IDS.valvetrain,null,1,clipI);
+    });
+  }
+
+  // Riduttore 15/36 = 2,4:1 + elica VS 111
+  if(state.layers.reduction){
+    m4TRX(tmpM,0,0,0,-thRad);
+    dr(M.gearPin,MAT.steel,tmpM,GROUP_IDS.reduction,null,1,clipI);
+    var pAng=(state.spin/PROP_RATIO)*DEG;
+    m4TRX(tmpM,0,-136,0,pAng);
+    dr(M.gearDrv,MAT.steel,tmpM,GROUP_IDS.reduction,null,1,clipI);
+    dr(M.propHub,MAT.steel,tmpM,GROUP_IDS.reduction,null,1,0);
+    dr(M.propBl,MAT.prop,tmpM,GROUP_IDS.reduction,null,1,0);
+    dr(M.propSB,MAT.spin,tmpM,GROUP_IDS.reduction,null,1,0);
+    if(showCov) dr(M.propSC,MAT.spin,tmpM,GROUP_IDS.reduction,null,1,0);
+    if(isCut) dr(M.propSX,MAT.cutRed,tmpM,GROUP_IDS.reduction,null,1,0);
+    dr(M.redB,MAT.castAl,IDM,GROUP_IDS.reduction,null,1,clipH);
+    if(showCov) dr(M.redC,MAT.castAl,IDM,GROUP_IDS.reduction,null,1,clipH);
+    if(isCut) dr(M.redX,MAT.cutRed,IDM,GROUP_IDS.reduction,null,1,clipH);
+  }
+
+  // Compressore posteriore
+  if(state.layers.supercharger){
+    m4TRX(tmpM,0,0,0,state.spin*6*DEG);
+    dr(M.scImp,MAT.imp,tmpM,GROUP_IDS.supercharger,null,1,clipI);
+    dr(M.scB,MAT.castAl,IDM,GROUP_IDS.supercharger,null,1,clipH);
+    if(showCov) dr(M.scC,MAT.castAl,IDM,GROUP_IDS.supercharger,null,1,clipH);
+    if(isCut) dr(M.scX,MAT.cutRed,IDM,GROUP_IDS.supercharger,null,1,clipH);
+    dr(M.scDuct,MAT.duct,IDM,GROUP_IDS.supercharger,null,1,clipH);
+  }
+
+  // Carter e blocchi cilindri / canne / teste
+  if(state.layers.carter){
+    dr(M.carterB,MAT.darkAl,IDM,GROUP_IDS.carter,null,1,clipH);
+    if(showCov) dr(M.carterC,MAT.darkAl,IDM,GROUP_IDS.carter,null,1,clipH);
+    if(isCut) dr(M.carterX,MAT.cutRed,IDM,GROUP_IDS.carter,null,1,clipH);
+  }
+  dr(M.linB,MAT.steel,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  if(showCov) dr(M.linC,MAT.steel,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  if(isCut) dr(M.linX,MAT.cutSt,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  dr(M.blkB,MAT.castAl,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  if(showCov) dr(M.blkC,MAT.castAl,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  if(isCut) dr(M.blkX,MAT.cutRed,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  dr(M.hdB,MAT.castAl,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  if(showCov) dr(M.hdC,MAT.castAl,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  if(isCut) dr(M.hdX,MAT.cutRed,IDM,GROUP_IDS.cylinders,null,1,clipH);
+  dr(M.spB,MAT.spk,IDM,GROUP_IDS.valvetrain,null,1,clipH);
+
+  // Radiatore anulare frontale
+  if(state.layers.radiator){
+    dr(M.radHB,MAT.radH,IDM,GROUP_IDS.radiator,null,1,clipH);
+    if(showCov) dr(M.radHC,MAT.radH,IDM,GROUP_IDS.radiator,null,1,clipH);
+    dr(M.radMB,MAT.radC,IDM,GROUP_IDS.radiator,null,1,clipH);
+    if(showCov) dr(M.radMC,MAT.radC,IDM,GROUP_IDS.radiator,null,1,clipH);
+    if(isCut) dr(M.radX,MAT.cutRed,IDM,GROUP_IDS.radiator,null,1,clipH);
+  }
+
+  // Collettori scarico + aspirazione + pompa iniezione
+  if(state.layers.manifolds){
+    dr(M.intake,MAT.duct,IDM,GROUP_IDS.radiator,null,1,clipH);
+    dr(M.injPump,MAT.bronze,IDM,GROUP_IDS.radiator,null,1,clipH);
+    for(var j=0;j<cylinders.length;j++){
+      var cy2=cylinders[j], glow=cy2._liftE*0.95;
+      dr(M.exhausts[j],MAT.exh,IDM,GROUP_IDS.radiator,glow>0.05?[glow*1.05,glow*0.34,glow*0.07]:null,1,clipH);
+    }
+  }
+
+  // Collettori raffreddamento opachi
+  if(state.layers.cooling) dr(M.coolR,MAT.coolP,IDM,GROUP_IDS.cooling,null,1,clipH);
+
+  // MW-50
+  if(state.layers.mw50){
+    dr(M.mwBody,MAT.mw,IDM,GROUP_IDS.mw50,null,1,0);
+  }
+
+  // PASS TRASLUCIDO (solo rendering visivo)
+  if(!isPick){
+    gl.enable(gl.BLEND);
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+
+    for(var g=0;g<cylinders.length;g++){
+      var cg=cylinders[g], crown=cg._s+46, ch=Math.max(4,HEAD-crown);
+      var isFire=(cg._c<65), isEx=(cg._c>=180&&cg._c<360), isIn=(cg._c>=360&&cg._c<540);
+      var gAlp=isFire?0.74:isEx?0.26:isIn?0.24:0.30;
+      var gCol=cg._st.rgb;
+      var gEm=isFire?[1.45*(1-cg._c/70),0.58*(1-cg._c/70),0.10*(1-cg._c/70)]:[gCol[0]*0.30,gCol[1]*0.30,gCol[2]*0.30];
+      var bmg=m4TRX(new Float32Array(16),cg.x,0,0,Math.PI-cg.beta);
+      var lmg=m4TRXS(new Float32Array(16),0,crown,0,0,1,ch,1);
+      m4Mul(tmpM,bmg,lmg);
+      drawMesh(M.gas,{c:gCol,m:0,r:0.8,a:gAlp},tmpM,0,gEm,gAlp,0);
+      if(cg._c<18){
+        m4TRX(lmg,30,HEAD-14,cg.sg*16,0); m4Mul(tmpM,bmg,lmg);
+        drawMesh(M.spark,{c:[1,0.95,0.7],m:0,r:0.1,a:0.95},tmpM,0,[2.4,2.0,1.2],0.95,0);
+      }
+    }
+
+    if(state.layers.cooling){
+      drawMesh(M.coolB,MAT.coolW,IDM,GROUP_IDS.cooling,null,0.30,clipH);
+      if(showCov) drawMesh(M.coolC,MAT.coolW,IDM,GROUP_IDS.cooling,null,0.30,clipH);
+    }
+
+    var propDpf=state.rpm*6/state.slow*avgDt/PROP_RATIO;
+    if(state.layers.reduction && state.playing && propDpf>28){
+      var blurAlp=Math.min(0.28,(propDpf-24)/220);
+      m4TRX(tmpM,0,-136,0,0);
+      drawMesh(M.propBlur,{c:[0.62,0.7,0.78],m:0.4,r:0.3,a:blurAlp},tmpM,0,null,blurAlp,0);
+    }
+
+    if(state.layers.mw50){
+      var pul=0.45+0.25*Math.sin(timeS*9);
+      drawMesh(M.mwMist,{c:[0.95,0.4,0.75],m:0,r:0.5,a:pul},IDM,0,[0.75,0.20,0.48],pul,0);
+    }
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+  }
+}
+
+// 7. CAMERA ADATTIVA (portrait/landscape/fullscreen), RESIZE, RENDER, PICKING & OVERLAY 2D
+function resize(){
+  W=Math.max(80,canvasWrap.clientWidth); H=Math.max(80,canvasWrap.clientHeight);
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  glCanvas.width=Math.round(W*dpr); glCanvas.height=Math.round(H*dpr);
+  ovCanvas.width=Math.round(W*dpr); ovCanvas.height=Math.round(H*dpr);
+}
+function updateCam(){
+  var asp=Math.max(0.35,W/H);
+  var fov=36*DEG, tanV=Math.tan(fov*0.5);
+  var distH=1140/(tanV*asp);
+  var distV=440/tanV;
+  var baseDist=Math.max(2150,distH,distV);
+  var dist=baseDist/state.zoom;
+  var yw=state.yaw*DEG, pt=state.pitch*DEG;
+  var tx=-110, ty=-140, tz=0;
+  camPos=[tx+dist*Math.cos(pt)*Math.sin(yw), ty+dist*Math.sin(pt), tz+dist*Math.cos(pt)*Math.cos(yw)];
+  m4Look(vM,camPos,[tx,ty,tz],[0,1,0]);
+  m4Persp(pM,fov,W/H,Math.max(40,dist*0.03),Math.max(12000,dist+3000));
+  m4Mul(vpM,pM,vM);
+}
+function render(){
+  updateCam();
+  curClipX=-980+(state.cutSlice/100)*1820;
+  curClipOn=state.cutSlice>0?1:0;
+
+  gl.viewport(0,0,glCanvas.width,glCanvas.height);
+  gl.clearColor(0,0,0,0);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+
+  gl.useProgram(prog);
+  gl.enableVertexAttribArray(A_POS);
+  gl.enableVertexAttribArray(A_NOR);
+  gl.uniformMatrix4fv(U.uVP,false,vpM);
+  gl.uniform3fv(U.uCam,camPos);
+  gl.uniform1f(U.uClipX,curClipX);
+  gl.uniform1f(U.uT,timeS);
+
+  emitScene(false);
+  drawOverlay();
+}
+
+function pick3D(cx,cy){
+  if(!pickFBO) return null;
+  updateCam();
+  gl.bindFramebuffer(gl.FRAMEBUFFER,pickFBO);
+  gl.viewport(0,0,PW,PH);
+  gl.clearColor(0,0,0,1);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.useProgram(pickProg);
+  gl.disableVertexAttribArray(A_NOR);
+  gl.enableVertexAttribArray(PA_POS);
+  gl.uniformMatrix4fv(PU.uVP,false,vpM);
+  gl.uniform1f(PU.uClipX,curClipX);
+  emitScene(true);
+  var px=clamp(Math.floor(cx/W*PW),0,PW-1), py=clamp(Math.floor((1-cy/H)*PH),0,PH-1);
+  var buf=new Uint8Array(4);
+  gl.readPixels(px,py,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return buf[0]>0 && buf[0]<=GROUP_KEYS.length ? GROUP_KEYS[buf[0]-1] : null;
+}
+
+var screenHS=[];
+function drawOverlay(){
+  octx.setTransform(dpr,0,0,dpr,0,0);
+  octx.clearRect(0,0,W,H);
+  screenHS=[];
+  var sel=cylinders[state.selCyl];
+  var qp=projP([sel.x,sel.u[1]*(sel._s+36),sel.u[2]*(sel._s+36)],vpM,W,H);
+  if(qp){
+    octx.save(); octx.strokeStyle='#ffd54f'; octx.lineWidth=2; octx.setLineDash([5,4]);
+    octx.beginPath(); octx.arc(qp.x,qp.y,18,0,2*Math.PI); octx.stroke(); octx.setLineDash([]);
+    octx.fillStyle='#ffd54f'; octx.font='bold 11.5px system-ui,sans-serif'; octx.textAlign='center';
+    octx.fillText(sel.label+' (#'+sel.num+')',qp.x,qp.y-22); octx.restore();
+  }
+  if(!state.layers.hotspots) return;
+  var c2=cylinders[2], cL=cylinders[10], cV=cylinders[1];
+  var anchors=[
+    {g:'crank',p:[0,0,0],on:true},
+    {g:'pistons',p:[c2.x,c2.u[1]*c2._s,c2.u[2]*c2._s],on:true},
+    {g:'cylinders',p:[cL.x,cL.u[1]*400,cL.u[2]*400],on:true},
+    {g:'reduction',p:[-655,-90,0],on:state.layers.reduction},
+    {g:'supercharger',p:[695,0,0],on:state.layers.supercharger},
+    {g:'cooling',p:[0,-195,215],on:state.layers.cooling},
+    {g:'valvetrain',p:[cV.x,cV.u[1]*(HEAD+65),cV.u[2]*(HEAD+65)],on:state.layers.valvetrain},
+    {g:'mw50',p:[770,162,120],on:state.layers.mw50},
+    {g:'carter',p:[0,152,40],on:state.layers.carter},
+    {g:'radiator',p:[-770,-136,240],on:state.layers.radiator}
+  ];
+  octx.save(); octx.font='bold 11.5px system-ui,sans-serif'; octx.textAlign='center'; octx.textBaseline='middle';
+  anchors.forEach(function(h){
+    if(!h.on) return;
+    var p=projP(h.p,vpM,W,H); if(!p) return;
+    var act=h.g===state.selected;
+    octx.beginPath(); octx.arc(p.x,p.y,12,0,2*Math.PI);
+    octx.fillStyle=act?'#ffb74d':'rgba(10,18,26,0.90)'; octx.fill();
+    octx.lineWidth=2; octx.strokeStyle=act?'#ffe0b2':'#4fc3f7'; octx.stroke();
+    octx.fillStyle=act?'#1a1206':'#d8ecf9';
+    octx.fillText(String(COMPONENTS[h.g].n),p.x,p.y+0.5);
+    screenHS.push({x:p.x,y:p.y,g:h.g});
+  });
+  octx.restore();
+}
+
+// 8. UI, SCHERMO INTERO E CONTROLLI
+var hudAngle=$('hudAngle'),hudRpm=$('hudRpm'),hudStrobo=$('hudStrobo'),angleEl=$('angle'),angleVal=$('angleVal'),cylPhase=$('cylPhase'),btnPlay=$('btnPlay'),fsPlay=$('fsPlay'),btnFull=$('btnFull'),chips=[];
+var isFs=false;
+function setTxt(el,t){if(el._t!==t){el._t=t;el.textContent=t;}}
+function updateUI(){
+  var th=mod(state.spin,720);
+  setTxt(hudAngle,'Manovella: '+th.toFixed(0)+'° / 720° · Elica: '+Math.round(state.rpm/PROP_RATIO)+' rpm');
+  setTxt(hudRpm,state.rpm+' giri/min motore · animazione '+(state.rpm/state.slow).toFixed(1)+' rpm');
+  var dpf=state.rpm*6/state.slow*avgDt;
+  if(state.playing&&dpf>40){
+    var eff=mod(dpf+180,360)-180, fps=Math.round(1/avgDt);
+    var dir=Math.abs(eff)<1?'quasi fermo':Math.abs(Math.abs(eff)-180)<1?'oscilla 180°':eff>0?'+'+eff.toFixed(0)+'° avanti':'−'+Math.abs(eff).toFixed(0)+'° indietro';
+    setTxt(hudStrobo,'Effetto stroboscopico ('+fps+' fps): '+dpf.toFixed(0)+'°/fotogr. → '+dir);
+    hudStrobo.hidden=false;
+  } else hudStrobo.hidden=true;
+  angleEl.value=String(Math.round(th)); setTxt(angleVal,Math.round(th)+'°');
+  var c=cylinders[state.selCyl];
+  setTxt(cylPhase,c.label+' (#'+c.num+') — '+(c._st?c._st.name:'—')+' ('+Math.floor(c._c)+'°)');
+  for(var k=0;k<firingOrder.length;k++){
+    var on=firingOrder[k]._c<60, el=chips[k];
+    if(el._on!==on){el._on=on;el.classList.toggle('fire',on);}
+  }
+}
+function selectComp(g){
+  if(!COMPONENTS[g]) return;
+  state.selected=g; var c=COMPONENTS[g];
+  setTxt($('cardTitle'),c.n+'. '+c.t); setTxt($('cardBody'),c.b); setTxt($('cardStatus'),c.s);
+  document.querySelectorAll('#compList button').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-g')===g);});
+  showTab('tab-comp');
+}
+function showTab(id){
+  document.querySelectorAll('.tab-panel').forEach(function(p){p.hidden=p.id!==id;});
+  document.querySelectorAll('.tabbtn').forEach(function(b){
+    var a=b.getAttribute('data-tab')===id; b.classList.toggle('active',a); b.setAttribute('aria-selected',a?'true':'false');
+  });
+}
+function setPlaying(v){
+  state.playing=v;
+  var lbl=v?'⏸ Pausa':'▶ Avvia';
+  btnPlay.textContent=lbl; btnPlay.setAttribute('aria-pressed',v?'true':'false');
+  fsPlay.textContent=lbl; fsPlay.setAttribute('aria-pressed',v?'true':'false');
+  angleEl.disabled=v;
+}
+function resetView(){
+  state.yaw=DEFAULT_YAW; state.pitch=DEFAULT_PITCH; state.zoom=1;
+}
+function applyMode(m){
+  state.renderMode=m==='full'?'full':'cutaway';
+  var isCut=state.renderMode==='cutaway';
+  $('modeCut').classList.toggle('active',isCut);
+  $('modeFull').classList.toggle('active',!isCut);
+  $('fsMode').textContent=isCut?'Esterno':'Spaccato';
+}
+function nativeFsEl(){
+  return document.fullscreenElement||document.webkitFullscreenElement||null;
+}
+function setFsVisual(on){
+  isFs=on;
+  canvasWrap.classList.toggle('is-fs',on);
+  document.documentElement.classList.toggle('fs-lock',on);
+  document.body.classList.toggle('fs-lock',on);
+  btnFull.setAttribute('aria-pressed',on?'true':'false');
+  btnFull.textContent=on?'✕ Esci schermo intero':'⛶ Schermo intero';
+  resize();
+  setTimeout(resize,150);
+  setTimeout(resize,400);
+}
+function setFullscreen(on){
+  if(on){
+    setFsVisual(true);
+    var req=canvasWrap.requestFullscreen||canvasWrap.webkitRequestFullscreen;
+    if(req){
+      try{
+        var p=req.call(canvasWrap);
+        if(p&&typeof p.catch==='function') p.catch(function(){});
+      }catch(_){}
+    }
+  } else {
+    setFsVisual(false);
+    if(nativeFsEl()){
+      var ex=document.exitFullscreen||document.webkitExitFullscreen;
+      if(ex){
+        try{
+          var pe=ex.call(document);
+          if(pe&&typeof pe.catch==='function') pe.catch(function(){});
+        }catch(_){}
+      }
+    }
+  }
+}
+function toggleFullscreen(){ setFullscreen(!isFs); }
+function onFsChange(){
+  if(!nativeFsEl() && isFs) setFsVisual(false);
+  else resize();
+}
+document.addEventListener('fullscreenchange',onFsChange);
+document.addEventListener('webkitfullscreenchange',onFsChange);
+
+var cl=$('compList');
+Object.keys(COMPONENTS).forEach(function(g){
+  var b=document.createElement('button'); b.type='button'; b.setAttribute('data-g',g);
+  b.textContent=COMPONENTS[g].n+'. '+COMPONENTS[g].t;
+  b.addEventListener('click',function(){selectComp(g);}); cl.appendChild(b);
+});
+var strip=$('firingStrip');
+firingOrder.forEach(function(cy){
+  var b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=cy.label;
+  b.addEventListener('click',function(){state.selCyl=cylinders.indexOf(cy);$('cylSelect').value=String(state.selCyl);markChip();});
+  strip.appendChild(b); chips.push(b);
+});
+function markChip(){chips.forEach(function(el,k){el.classList.toggle('sel',firingOrder[k]===cylinders[state.selCyl]);});}
+var cs=$('cylSelect');
+cylinders.forEach(function(cy,idx){
+  var o=document.createElement('option'); o.value=String(idx);
+  o.textContent=cy.label+' (#'+cy.num+', '+(cy.bank==='R'?'bancata dx':'bancata sx')+')'; cs.appendChild(o);
+});
+cs.value=String(state.selCyl);
+cs.addEventListener('change',function(){state.selCyl=+cs.value;markChip();});
+setTxt($('firingOrder'),firingOrder.map(function(c){return c.label;}).join(' → '));
+
+btnPlay.addEventListener('click',function(){setPlaying(!state.playing);});
+fsPlay.addEventListener('click',function(){setPlaying(!state.playing);});
+$('rpm').addEventListener('input',function(){state.rpm=+this.value;setTxt($('rpmVal'),this.value);});
+$('slow').addEventListener('change',function(){state.slow=+this.value;});
+angleEl.addEventListener('input',function(){state.spin=mod(Math.floor(state.spin/720)*720+(+this.value),CYCLE_WRAP);});
+$('stepBack').addEventListener('click',function(){setPlaying(false);state.spin=mod(state.spin-15,CYCLE_WRAP);});
+$('stepFwd').addEventListener('click',function(){setPlaying(false);state.spin=mod(state.spin+15,CYCLE_WRAP);});
+$('btnReset').addEventListener('click',resetView);
+$('fsReset').addEventListener('click',resetView);
+btnFull.addEventListener('click',toggleFullscreen);
+$('fsExit').addEventListener('click',function(){setFullscreen(false);});
+$('modeCut').addEventListener('click',function(){applyMode('cutaway');});
+$('modeFull').addEventListener('click',function(){applyMode('full');});
+$('fsMode').addEventListener('click',function(){applyMode(state.renderMode==='cutaway'?'full':'cutaway');});
+$('cutSlice').addEventListener('input',function(){
+  state.cutSlice=+this.value;
+  setTxt($('cutSliceVal'),state.cutSlice===0?'Off':state.cutSlice+'%');
+});
+document.querySelectorAll('input[data-layer]').forEach(function(inp){
+  inp.addEventListener('change',function(){state.layers[this.getAttribute('data-layer')]=this.checked;});
+});
+document.querySelectorAll('.tabbtn').forEach(function(btn){
+  btn.addEventListener('click',function(){showTab(this.getAttribute('data-tab'));});
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&isFs){setFullscreen(false);return;}
+  var t=e.target.tagName; if(t==='INPUT'||t==='SELECT'||t==='BUTTON'||t==='TEXTAREA') return;
+  if(e.code==='Space'){e.preventDefault();setPlaying(!state.playing);}
+  else if(e.key==='c'||e.key==='C') applyMode(state.renderMode==='cutaway'?'full':'cutaway');
+  else if(e.key==='f'||e.key==='F') toggleFullscreen();
+  else if(e.key==='r'||e.key==='R') resetView();
+});
+
+var ptrs=new Map(), drag=0, pd=0;
+glCanvas.addEventListener('pointerdown',function(e){
+  try{glCanvas.setPointerCapture(e.pointerId);}catch(_){}
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); drag=0;
+  if(ptrs.size===2){var a=Array.from(ptrs.values());pd=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+});
+glCanvas.addEventListener('pointermove',function(e){
+  if(!ptrs.has(e.pointerId)) return;
+  var p=ptrs.get(e.pointerId), dx=e.clientX-p.x, dy=e.clientY-p.y;
+  p.x=e.clientX; p.y=e.clientY;
+  if(ptrs.size===1){
+    drag+=Math.abs(dx)+Math.abs(dy);
+    state.yaw-=dx*0.35; state.pitch=clamp(state.pitch+dy*0.35,-85,85);
+  } else if(ptrs.size===2){
+    var a=Array.from(ptrs.values()), d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+    if(pd>0) state.zoom=clamp(state.zoom*d/pd,0.5,6.0); pd=d; drag=99;
+  }
+});
+function endPtr(e){
+  if(!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if(drag<6 && ptrs.size===0){
+    var r=glCanvas.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    for(var i=0;i<screenHS.length;i++){
+      if(Math.hypot(screenHS[i].x-x,screenHS[i].y-y)<17){selectComp(screenHS[i].g);return;}
+    }
+    var g=pick3D(x,y); if(g) selectComp(g);
+  }
+}
+glCanvas.addEventListener('pointerup',endPtr);
+glCanvas.addEventListener('pointercancel',function(e){ptrs.delete(e.pointerId);});
+glCanvas.addEventListener('wheel',function(e){
+  e.preventDefault(); state.zoom=clamp(state.zoom*Math.exp(-e.deltaY*0.0012),0.5,6.0);
+},{passive:false});
+glCanvas.addEventListener('dblclick',resetView);
+
+if(typeof ResizeObserver!=='undefined') new ResizeObserver(resize).observe(canvasWrap);
+else window.addEventListener('resize',resize);
+window.addEventListener('orientationchange',function(){setTimeout(resize,150);});
+if(window.visualViewport) window.visualViewport.addEventListener('resize',resize);
+
+resize(); resetView(); applyMode('cutaway'); setPlaying(state.playing);
+setTxt($('rpmVal'),String(state.rpm)); selectComp('crank'); markChip();
+
+var last=performance.now();
+function tick(t){
+  var raw=(t-last)/1000; last=t; timeS=t/1000;
+  var dt=clamp(raw,0,0.05);
+  if(raw>0.002&&raw<0.1) avgDt=avgDt*0.9+raw*0.1;
+  if(state.playing) state.spin=mod(state.spin+state.rpm*6/state.slow*dt,CYCLE_WRAP);
+  render(); updateUI(); requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
